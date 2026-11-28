@@ -1,5 +1,15 @@
 # Documentation change log
 
+## 2026-11-28 — D-055: SkyFire family icon colors and short iPhone app names
+
+- Owner retained the **unchanged official phoenix emblem** and approved distinct **amber (Regulations), blue (Education), teal (SDS)** outer-edge icon tints, with full branded titles preserved inside each application.
+- Generated icon PNGs from the existing GitHub Safety source artwork, verifying that the original central emblem pixels were untouched at 512 px.
+- Home Screen labels: **Regulations** (original SkyFire Safety library), **Education**, **SDS**. A separately installed UX comparison may use **SDS UX**.
+- Published to SkyFire Safety `main`, Education `main` and `demo-pages`, SDS prototype branches and Pages `preview/v0.1-home-screen` (root plus `ux-preview/`). GitHub Pages builds succeeded; no regulatory, LMS, SDS reporting, authentication or underlying business-logic changes.
+- Next iPhone step: reinstall each Home Screen shortcut to refresh old cached icons/labels. Actual device appearance remains unverified pending owner screenshots.
+- The old ChatGPT UX preview thumbnail was a generic generated illustration; future preview materials should reference only the official logo, not search-based substitutes.
+
+
 ## 2026-11-28 — Functional UX redesign comparison deployed separately
 
 - Owner approved prototyping the recommended **Inbox → Report → Triage** approach after the Admin Queue was perceived as too busy. This is not final visual-design approval.
