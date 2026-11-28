@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "SkyFire SDS — Demo",
-  "short_name": "SkyFire SDS",
+  "short_name": "SDS",
   "description": "Fictional, non-operational SkyFire SDS prototype for interface review only.",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,15 +10,15 @@
   "theme_color": "#f8fbfe",
   "icons": [
     {
-      "src": "./icons/skyfire-home-icon-v2.jpg",
+      "src": "./icons/family-home/sds-teal-192.png",
       "sizes": "192x192",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/skyfire-logo-512.jpg",
+      "src": "./icons/family-home/sds-teal-512.png",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
