@@ -1,7 +1,7 @@
 /* SkyFire SDS v0.1 demo: app-shell caching only.
    This is NOT production SDS storage or genuine offline worker-report delivery. */
 const CACHE_PREFIX = 'skyfire-sds-ux-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v0.1-uxpreview-1`;
+const CACHE_NAME = `${CACHE_PREFIX}v0.1-uxpreview-1-familyicons`;
 const SHELL_URLS = [
   './',
   './index.html',
@@ -11,6 +11,9 @@ const SHELL_URLS = [
   './manifest.webmanifest',
   './icons/skyfire-logo-192.jpg',
   './icons/skyfire-home-icon-v2.jpg',
+  './icons/family-home/sds-teal-180.png',
+  './icons/family-home/sds-teal-192.png',
+  './icons/family-home/sds-teal-512.png',
   './icons/skyfire-logo-512.jpg'
 ];
 
