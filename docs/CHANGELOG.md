@@ -1,5 +1,12 @@
 # Documentation change log
 
+## 2026-11-28 — Regulations Home Screen branding verified on iPhone
+
+- Owner screenshots confirm **Regulations** Home Screen label, official phoenix artwork and amber edge tint, plus successful opening of the SkyFire Safety field hub with full interior product name retained. **Brand/launch check PASS**.
+- Education blue and SDS teal device appearance still unverified.
+- This check did **not** test local bookmark/highlight preservation, cached data or offline use. Avoid deleting previous Safety web-app installation until any necessary local state is checked.
+
+
 ## 2026-11-28 — D-055: SkyFire family icon colors and short iPhone app names
 
 - Owner retained the **unchanged official phoenix emblem** and approved distinct **amber (Regulations), blue (Education), teal (SDS)** outer-edge icon tints, with full branded titles preserved inside each application.
