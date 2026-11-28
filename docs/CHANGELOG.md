@@ -1,5 +1,12 @@
 # Documentation change log
 
+## 2026-11-28 — Education Home Screen branding verified on iPhone
+
+- Owner screenshot shows **Education** Home Screen title with **blue-bordered original SkyFire phoenix**, next to the previously verified amber Regulations icon. **PASS** for branding.
+- SkyFire Education `v0.2 Demo` launches and displays the full **SkyFire Education** header and training dashboard. **PASS** for app launch.
+- No tests of progress persistence, offline data, or LMS business logic were performed. **SDS teal icon/name remains the last family-branding device check.**
+
+
 ## 2026-11-28 — Regulations Home Screen branding verified on iPhone
 
 - Owner screenshots confirm **Regulations** Home Screen label, official phoenix artwork and amber edge tint, plus successful opening of the SkyFire Safety field hub with full interior product name retained. **Brand/launch check PASS**.
