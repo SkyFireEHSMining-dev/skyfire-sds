@@ -86,6 +86,24 @@
 
 **Next:** Before testing Resolve, inspect the entire **Disposition** card including the selected outcome. Do not assume report resolution means chemical-use approval or complete hazard closure. Once safe closure semantics are agreed, test appropriate simulated disposition and verify audit history and use authorization remain separate.
 
+## Owner iPhone UX comparison — disposition controls (November 28, 2026)
+
+**Evidence:** iPhone screenshot of the full fictional R-001 triage and disposition screen. No real mine or worker data recorded.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Disposition appears after triage | PASS (visual) | Disposition card displays Review outcome and Resolve demo report. |
+| Unknown triage blocks premature closure | **FAIL — safety workflow** | Triage still says **Unknown — field verification needed**, yet Resolve demo report is enabled. |
+| Outcome requires deliberate selection | **FAIL — usability/safety** | Dropdown defaults to **Confirmed in use (authorization remains separate)**, even though no field verification has occurred. |
+| Field follow-up notes retained in view | PASS (visual) | Notes state supervisor will verify chemical location and use; this alone is not evidence the action was completed. |
+| Chemical-use authorization distinct | PASS (visual) | Previous screen retained **Use authorization unconfirmed**. Actual closeout behavior has not been exercised. |
+
+**Tracked defect:** [GitHub Issue #1 — Safety control: prevent resolution of unverified chemical-use reports](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/1).
+
+**Working recommendation:** Keep reports **In Progress** while verification is outstanding; permit full closure only after evidence of completed review or explicit transfer to another open, tracked safety action with accountable ownership. Do not default outcomes to **Confirmed in use**. Report resolution must not change chemical-use authorization. Final site-wide closure authority and follow-up rules remain configurable for mine leadership; this is not a claimed word-for-word MSHA workflow requirement.
+
+**Testing gate:** Do **not** press Resolve in this particular unverified fictional scenario. Owner should approve the safeguard's general principle before we modify closeout logic and retest the UX. Final redesign/operational approval remains pending.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
