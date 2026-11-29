@@ -216,6 +216,22 @@
 
 **Next recommended product gap:** Define how a separately tracked OPEN safety action is updated, assigned, evidenced and ultimately completed/closed without losing unresolved hazard status. Ensure this is distinct from the original report's administrative closure and chemical-use authorization. Do not rely on demo in-memory action data operationally.
 
+## Owner feedback — workflow comprehensibility is a release blocker (November 28, 2026)
+
+**Owner observation:** Despite successfully following the R-001 → A-001 iPhone test, the owner cannot understand the overall workflow without verbal step-by-step direction. In particular, the app does not explain why a stage exists, where the process begins, what has been completed, or what constitutes the final end.
+
+**Assessment:** This is a **FAIL for independent usability** despite passing individual functional checks. The app has two separate lifecycles (the original report and a linked OPEN safety action) but no understandable top-level **chemical concern / investigation case** journey. The report may say Closed while the actual safety concern remains OPEN. There is no modeled way yet to complete A-001 with verified findings, so the prototype literally lacks a complete finish state.
+
+**Required next UX direction — working design, not yet authorized as final UI:**
+1. Provide a role-aware starting point: Report chemical concern (worker) or Review assigned concern (supervisor/admin).
+2. Show an always-readable overall case stage: **Reported → Reviewed → Assigned/Investigating → Verified → Completed**, with the active stage, responsible role/person and explicit next action. Only the high-level case status should communicate whether the safety concern is resolved.
+3. Treat R-001 and A-001 as linked evidence objects in one coherent case history. Preserve separate administrative report status, safety-action status, chemical-use authorization and manufacturer SDS-document verification underneath.
+4. After triage is recorded, make it look completed and guide to **Assign follow-up**, not another prominent Record triage button.
+5. Provide a complete action evidence/verification/closeout workflow (related [Issue #4](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/4)) and an explicit **case completed** state. Keep all unresolved hazards open and visible, with configurable authorization governance.
+6. Preserve the D-056 premature-closeout controls, non-operational demo banner and a role-appropriate, short next-step UI.
+
+**Gate:** The redesigned UX is **NOT ready to replace the main SDS Home Screen app**. Do not continue owner micro-QA through disconnected buttons. First design and implement a coherent fictional start-to-finish case journey on the isolated UX branch, then ask owner to perform one complete scenario independently and explain what stage they are in and why. Issues [#3](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/3) (workflow clarity) and [#4](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/4) (action lifecycle) remain open.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
