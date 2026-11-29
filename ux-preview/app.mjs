@@ -3,13 +3,14 @@ import {
   canPerform, submitDemoReport, setConnection, recordTriage, acknowledgeReport,
   resolveReport, publishDemoRevision, synchronizeDemoDevice, confirmDemoBinder,
   setDemoDelegation, DEMO_WARNING, SITES, CLASSIFICATIONS
-} from './model.mjs';
+} from './model.mjs?v=skyfire-closeout-v3';
 
 let demo = createDemoState();
 let ui = {
   page: 'library', productId: 'chem-001', siteId: 'cinder', query: '', history: false,
   modalVersion: null, reportId: 'R-001', adminProductId: 'chem-001',
   fixtureChecked: false, classification: 'uncertain', toast: '', queueFilter: 'review', closureMode: 'pending',
+  closureDraft: {'follow-up-owner':'', 'follow-up-description':'', 'closure-evidence':'', 'close-outcome':''},
 };
 const root = document.getElementById('app');
 const TOAST_AUTO_DISMISS_MS = 6000;
@@ -342,21 +343,21 @@ function queueTriageView() {
           ${r.triage.useState==='unknown'?'<p class="ux-closure-warning">Field verification is still recorded as Unknown. Update triage to the verified use status before closing.</p>':''}
           <div class="field"><label for="close-outcome">Verified review outcome</label>
             <select id="close-outcome"><option value="">Select an outcome — no default</option>
-              <option value="confirmed">Confirmed in use (authorization remains separate)</option>
-              <option value="not-found">Not found after field check</option>
-              <option value="misidentified">Different chemical identified</option>
+              <option value="confirmed" ${ui.closureDraft?.["close-outcome"]==="confirmed"?"selected":""}>Confirmed in use (authorization remains separate)</option>
+              <option value="not-found" ${ui.closureDraft?.["close-outcome"]==="not-found"?"selected":""}>Not found after field check</option>
+              <option value="misidentified" ${ui.closureDraft?.["close-outcome"]==="misidentified"?"selected":""}>Different chemical identified</option>
             </select></div>
           <div class="field"><label for="closure-evidence">Field verification evidence (required)</label>
-            <textarea id="closure-evidence" rows="3" maxlength="500" placeholder="Describe fictional completed checks and findings"></textarea></div>
+            <textarea id="closure-evidence" rows="3" maxlength="500" placeholder="Describe fictional completed checks and findings">${txt(ui.closureDraft?.["closure-evidence"]||"")}</textarea></div>
           <button class="secondary-btn wide" type="button" data-action="resolve-report" data-id="${txt(r.id)}"
             ${canResolve && r.triage.useState!=='unknown'?'':'disabled'}>Close verified demo report</button>
         </div>`:''}
         ${ui.closureMode==='transferred'?`<div class="ux-closure-fields">
           <p class="ux-closure-warning">The linked safety action will remain OPEN and visible in the administrator Inbox.</p>
           <div class="field"><label for="follow-up-owner">Accountable follow-up owner (required)</label>
-            <input id="follow-up-owner" maxlength="100" placeholder="Fictional supervisor or responsible role" /></div>
+            <input id="follow-up-owner" maxlength="100" placeholder="Fictional supervisor or responsible role" value="${txt(ui.closureDraft?.["follow-up-owner"]||"")}" /></div>
           <div class="field"><label for="follow-up-description">Outstanding safety action (required)</label>
-            <textarea id="follow-up-description" rows="3" maxlength="500" placeholder="Describe field verification still required"></textarea></div>
+            <textarea id="follow-up-description" rows="3" maxlength="500" placeholder="Describe field verification still required">${txt(ui.closureDraft?.["follow-up-description"]||"")}</textarea></div>
           <button class="secondary-btn wide" type="button" data-action="resolve-report" data-id="${txt(r.id)}"
             ${canResolve?'':'disabled'}>Transfer to OPEN action & close demo report</button>
         </div>`:''}
@@ -480,8 +481,8 @@ function act(action,element) {
       break;
     }
     case 'queue-filter': ui.queueFilter=element.dataset.filter;ui.page='queue';ui.toast='';break;
-    case 'open-queue-report': ui.reportId=id;ui.page='queue-detail';ui.closureMode='pending';ui.toast='';break;
-    case 'open-queue-triage': ui.page='queue-triage';ui.closureMode='pending';ui.toast='';break;
+    case 'open-queue-report': ui.reportId=id;ui.page='queue-detail';ui.closureMode='pending';ui.closureDraft={'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''};ui.toast='';break;
+    case 'open-queue-triage': ui.page='queue-triage';ui.closureMode='pending';ui.closureDraft={'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''};ui.toast='';break;
     case 'select-report': ui.reportId=id;ui.page='queue-detail';break;
     case 'triage-report': {
       demo=recordTriage(demo,id,document.getElementById('triage-use')?.value,document.getElementById('triage-note')?.value);
@@ -490,11 +491,18 @@ function act(action,element) {
     case 'ack-report':demo=acknowledgeReport(demo,id);ui.toast='Acknowledgment recorded in demo audit trail.';break;
     case 'resolve-report': {
       const mode=ui.closureMode||'pending';
-      const outcome=mode==='transferred'?'transferred':document.getElementById('close-outcome')?.value||'';
-      const closure={mode, evidence:document.getElementById('closure-evidence')?.value,
-        owner:document.getElementById('follow-up-owner')?.value,
-        description:document.getElementById('follow-up-description')?.value};
+      // Store the entered values BEFORE validation; a rejected submission must
+      // never erase a worker/supervisor's typed follow-up details.
+      for (const field of ['close-outcome','closure-evidence','follow-up-owner','follow-up-description']) {
+        const value=document.getElementById(field)?.value;
+        if (value !== undefined) ui.closureDraft[field]=value;
+      }
+      const outcome=mode==='transferred'?'transferred':ui.closureDraft['close-outcome']||'';
+      const closure={mode, evidence:ui.closureDraft['closure-evidence'],
+        owner:ui.closureDraft['follow-up-owner'],
+        description:ui.closureDraft['follow-up-description']};
       demo=resolveReport(demo,id,outcome,closure);
+      ui.closureDraft={'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''};
       ui.closureMode='pending';ui.page='queue-detail';ui.queueFilter='closed';
       ui.toast=mode==='transferred'?'Demo report transferred to a tracked OPEN safety action. No real notification sent.':
         'Field verification recorded; demo report closed. Chemical-use authorization unchanged.';
@@ -506,7 +514,7 @@ function act(action,element) {
     }
     case 'sync-device':demo=synchronizeDemoDevice(demo,id||ui.productId,element.dataset.site||ui.siteId);ui.toast='Simulated device cache updated. This does not sync a real device.';break;
     case 'confirm-binder':demo=confirmDemoBinder(demo,id);ui.toast='Simulated binder replacement confirmed. No physical binder was checked.';break;
-    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'library',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review',closureMode:'pending'};}break;
+    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'library',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review',closureMode:'pending',closureDraft:{'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''}};}break;
   }
   render();
   resetScrollOnPageChange(previousPage);
@@ -529,6 +537,7 @@ root.addEventListener('change',e=>{
    case 'admin-product':ui.adminProductId=el.value;ui.fixtureChecked=false;break;
    case 'classification':ui.classification=el.value;break;
    case 'closure-mode':ui.closureMode=el.value;break;
+   case 'close-outcome':ui.closureDraft['close-outcome']=el.value;break;
    case 'fixture-check':ui.fixtureChecked=el.checked;break;
    case 'grant-triage':demo=setDemoDelegation(demo,el.checked);ui.toast='Simulated Supervisor Cinder Ridge triage permission updated.';break;
    default:return;
@@ -538,6 +547,10 @@ root.addEventListener('change',e=>{
  }catch(err){ui.toast=err.message;ui.toastCritical=true;render();}
 });
 root.addEventListener('input',e=>{
+ if (['follow-up-owner','follow-up-description','closure-evidence'].includes(e.target.id)) {
+   ui.closureDraft[e.target.id]=e.target.value;
+   return;
+ }
  if(e.target.id==='chemical-search'){
   const pos=e.target.selectionStart;
   ui.query=e.target.value;

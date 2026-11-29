@@ -1,13 +1,13 @@
 /* SkyFire SDS v0.1 demo: app-shell caching only.
    This is NOT production SDS storage or genuine offline worker-report delivery. */
 const CACHE_PREFIX = 'skyfire-sds-ux-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v0.1-closeout-2`;
+const CACHE_NAME = `${CACHE_PREFIX}v0.1-closeout-3`;
 const SHELL_URLS = [
   './',
   './index.html',
   './styles.css?v=skyfire-closeout-v2',
-  './app.mjs?v=skyfire-closeout-v2',
-  './model.mjs',
+  './app.mjs?v=skyfire-closeout-v3',
+  './model.mjs?v=skyfire-closeout-v3',
   './manifest.webmanifest',
   './icons/skyfire-logo-192.jpg',
   './icons/skyfire-home-icon-v2.jpg',
@@ -48,6 +48,23 @@ self.addEventListener('fetch', event => {
         return fresh;
       } catch (_) {
         return (await caches.match('./index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Code modules use network-first online. Versioned app+model URLs must stay
+  // paired; never prefer an old cached processing module for a new form.
+  if (/\/(?:app|model)\.mjs$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(request, { cache: 'no-store' });
+        if (!fresh.ok) throw new Error('Module HTTP '+fresh.status);
+        await cache.put(request, fresh.clone());
+        return fresh;
+      } catch (_) {
+        return (await cache.match(request)) || Response.error();
       }
     })());
     return;
