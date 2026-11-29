@@ -325,3 +325,65 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .ux-disclosure summary { padding:17px; }
   .mobile-nav .nav-item { flex:1 1 0; min-width:0; width:auto; font-size:.66rem; }
 }
+
+/* SkyFire SDS closeout guardrails v0.1 */
+.ux-safety-followups {
+  border-left:5px solid #f97316;
+  background:#fffaf4;
+  padding:17px 20px;
+  margin:0 0 18px;
+}
+.ux-safety-followups .ux-panel-heading { margin-bottom:10px; }
+.ux-safety-followups p {
+  font-size:.82rem;
+  line-height:1.5;
+  color:#6b4e36;
+  margin:8px 0;
+  overflow-wrap:anywhere;
+}
+.ux-action-line {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:12px 0;
+  border-top:1px solid #e8d6c5;
+}
+.ux-action-line > div { min-width:0; flex:1 1 180px; }
+.ux-action-line strong { display:block; font-size:.88rem; line-height:1.45; }
+.ux-action-line small { color:#6b4e36; font-size:.77rem; }
+.ux-action-line .ux-status { flex:0 0 auto; }
+.ux-closure-fields {
+  background:#f8fbfe;
+  border:1px solid #d8e2ec;
+  border-radius:13px;
+  padding:15px;
+  margin:14px 0 4px;
+}
+.ux-closure-fields .field { margin:12px 0 16px; }
+.ux-closure-fields input,
+.ux-closure-fields textarea,
+.ux-closure-fields select { width:100%; max-width:100%; min-width:0; }
+.ux-closure-warning {
+  border-left:4px solid #f97316;
+  border-radius:8px;
+  background:#fff3dd;
+  padding:12px;
+  color:#70451d;
+  font-size:.83rem;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+  margin:12px 0;
+}
+.ux-closure-complete {
+  padding:14px;
+  border:1px solid #bde9d6;
+  border-radius:11px;
+  background:#f0fcf6;
+}
+.ux-closure-complete p { margin:6px 0; font-size:.84rem; }
+@media (max-width:560px) {
+  .ux-safety-followups { padding:15px; }
+  .ux-closure-fields { padding:12px; }
+}
