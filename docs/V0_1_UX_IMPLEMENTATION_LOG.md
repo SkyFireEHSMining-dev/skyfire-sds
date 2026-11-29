@@ -164,6 +164,20 @@
 
 **Tracking:** [GitHub Issue #2](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/2) remains OPEN for iPhone acceptance. The demo remains nonpersistent, with no real reports, SDSs, worker identity or safety notifications.
 
+## Owner follow-up — fresh preview and role navigation (November 28, 2026)
+
+**Evidence:** Nine owner-provided iPhone screenshots from fresh Safari UX preview following the deployment for Issue #2. No images or private device data are uploaded to the public repository.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Refreshed preview opens and Admin Inbox loads | PASS (visual) | Fresh session shows seeded R-001 under Needs review (1) and opens focused Report Summary. |
+| Initial safety triage can be recorded | PASS (simulated feedback) | Screenshot shows `Unknown — field verification needed` selected and toast `Triage recorded in this demo session`; Disposition returns to `Outstanding — keep In Progress`. |
+| Role preview changes to Supervisor and worker reports open | PASS (navigation) | App returns to Library with role Supervisor; My demo reports shows seeded R-001 and `Received (simulated)`. This is a report receipt, not a transfer confirmation. |
+| Transfer to linked OPEN action after cache fix | **PENDING — not shown** | No screenshot of filled transfer owner/action, completed transfer, report-linked `A-001` or separate OPEN action in Admin Inbox. |
+| Preserve entered transfer fields after invalid submission | **PENDING on device** | No new invalid-submission screenshot in this batch. Automated test previously passed. |
+
+**Next (do not repeat already answered test):** While this demo tab remains open, switch role back to **Admin**. Triage changes R-001's bucket to **In progress**, so navigate **Inbox → In progress → R-001 → Continue to disposition**. Select `Transfer to a tracked OPEN safety action`, enter only fictional owner/action values, submit, and inspect report summary for `A-001` and OPEN status, then Inbox. Switching roles does not clear the in-memory report, but refresh/reload resets the entire fictional session. Issue #2 remains open until owner confirms the transfer works in Safari.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
