@@ -32,7 +32,7 @@ test('role-specific navigation, focused report triage and separate use authoriza
 
     change('role-switch','admin');
     assert.match(root.innerHTML,/data-page="settings"/);
-    assert.match(root.innerHTML,/data-page="queue"/);
+    assert.match(root.innerHTML,/data-page="concerns"/);
 
     click('nav',{page:'queue'});
     assert.match(root.innerHTML,/Reports inbox/);
@@ -72,7 +72,7 @@ test('role-specific navigation, focused report triage and separate use authoriza
     assert.match(root.innerHTML,/A-001/);
     assert.match(root.innerHTML,/Owner: Demo Supervisor/);
     click('nav',{page:'settings'});
-    assert.match(root.innerHTML,/Supervisor may record triage/);
+    assert.match(root.innerHTML,/Users & Permissions/);
     assert.doesNotMatch(root.innerHTML,/R-001 · MX-42 Cleaner/);
 
     change('role-switch','field');
