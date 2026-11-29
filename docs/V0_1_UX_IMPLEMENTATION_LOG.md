@@ -70,6 +70,22 @@
 
 **Next owner action:** Select a fictional triage state, enter optional fictional follow-up notes, tap **Record triage**, and inspect the newly available disposition controls. Confirm whether this focused view is easier to navigate than the original one-page Queue. No actual chemical authorization or safety action is performed.
 
+## Owner iPhone UX comparison — triage recorded (November 28, 2026)
+
+**Evidence:** iPhone screenshot of fictional R-001 / MX-42 Cleaner after tapping Record triage; no personal data exported.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Triage submission action | **PASS (simulated feedback)** | Lower toast reads **Triage recorded in this demo session; field response remains outside the app.** |
+| Triage classification and notes retained in current view | **PASS (visual)** | **Unknown — field verification needed** and fictional follow-up note about verifying location/use remain visible. Reload persistence or reopened audit record not tested. |
+| Disposition gated behind initial triage | **PASS (stage progression)** | **Disposition** card now appears after triage record; before submission only the prerequisite message appeared. |
+| Separation from chemical-use authorization | **PASS (visual)** | **Use authorization unconfirmed** remains prominently visible; unresolved actual use requires field verification. |
+| Review outcome and resolve behavior | **PENDING — do not close yet** | Lower outcome selector and button obscured/not fully visible; screenshot does not establish disposition values or actual resolution behavior. |
+
+**Safety-logic finding — OPEN:** Inspection of current `prototype/model.mjs` shows `resolveReport()` requires **a triage record**, but does not require **completion of field verification**, even when triage is `unknown`. The preview therefore potentially allows an Admin to mark an unresolved chemical-use report resolved merely because triage was logged. The app explicitly keeps chemical-use authorization separate (correct), but this does not establish closure of an unresolved safety observation. **Proposed design safeguard (not implemented):** Do not permit resolution of an `unknown / field verification needed` report until verification is documented or responsibility is explicitly transferred to an independently tracked follow-up. If a report can be administratively closed for another reason, track the unresolved hazard separately and keep it prominent. The exact mine-wide closure policy requires mine leadership approval; this is an application design risk and is not asserted to be a verbatim MSHA button-level requirement.
+
+**Next:** Before testing Resolve, inspect the entire **Disposition** card including the selected outcome. Do not assume report resolution means chemical-use approval or complete hazard closure. Once safe closure semantics are agreed, test appropriate simulated disposition and verify audit history and use authorization remain separate.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
