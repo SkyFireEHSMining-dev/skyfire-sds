@@ -178,6 +178,25 @@
 
 **Next (do not repeat already answered test):** While this demo tab remains open, switch role back to **Admin**. Triage changes R-001's bucket to **In progress**, so navigate **Inbox → In progress → R-001 → Continue to disposition**. Select `Transfer to a tracked OPEN safety action`, enter only fictional owner/action values, submit, and inspect report summary for `A-001` and OPEN status, then Inbox. Switching roles does not clear the in-memory report, but refresh/reload resets the entire fictional session. Issue #2 remains open until owner confirms the transfer works in Safari.
 
+## Owner iPhone transfer success — R-001 linked to OPEN A-001 (November 28, 2026)
+
+**Evidence:** Three owner-provided iPhone screenshots taken directly after submitting a fictional transfer on the refreshed `/ux-preview/` site. Screenshots contain only fictional product, site, owner and worker identities; screenshots themselves were not uploaded to this public repository.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Transfer submission succeeds after cache/form fix | **PASS — iPhone** | Application navigates to R-001 summary; toast says the demo report was transferred to a tracked OPEN safety action. |
+| Original report administratively closed | **PASS — iPhone** | R-001 summary clearly displays **Report closed · safety action OPEN**. |
+| Linked safety action created | **PASS — iPhone** | Report summary displays **Safety follow-up still OPEN**, action **A-001**. |
+| Accountable owner and work description retained | **PASS — iPhone** | Action shows **Demo Supervisor** and fictional instruction to verify MX-42 Cleaner location/use and document findings. |
+| Chemical-use authorization still unconfirmed | **PASS — iPhone** | Separate prominent field says **Use authorization unconfirmed** after transfer. |
+| Original observation and session identities still visible | **PASS — iPhone** | Worker observation remains attached; fictional self-reported reporter and Shared Shop Tablet appear separately. |
+| Action visible from Admin Inbox independent of report filter | **PENDING iPhone** | These screenshots show report summary, not the Inbox's dedicated **Open safety follow-ups** section. |
+| Validation rejection preserves typed fields on iPhone | **PENDING separate device check** | The successful retry does not itself exercise a rejected submission; automated regression already passed. |
+
+**Outcome:** Owner has verified successful transfer and accountably OPEN action **on the report summary**. This closes the major user-visible transfer failure, but the final Inbox visibility check is still pending. [Issue #1](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/1) and [Issue #2](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/2) should remain open until their outstanding acceptance checks are addressed.
+
+**Next, one step only:** Without refreshing the demo tab, tap **Reports inbox** above the report summary. Confirm **Open safety follow-ups — A-001 — OPEN** is visible even with the original report under Closed. Capture one screenshot; no further triage or report submission is needed.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
