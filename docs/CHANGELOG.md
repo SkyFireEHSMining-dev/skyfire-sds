@@ -1,3 +1,10 @@
+## 2026-11-28 — iPhone transfer-form cache mismatch resolved in UX prototype (QA pending)
+
+- Owner saw an outdated error and the transfer form emptied after a failed submit. The old-model error indicates a mixed cached JavaScript module; the model rejected the transfer before creating any action.
+- Changed to release-matched versioned app/model imports and network-first preview module caching; form drafts are retained during validation failure and cleared only on successful submission/navigation.
+- Full [GitHub UX tests run 46217086867](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46217086867) passed **25/25**, including failing-then-correcting a fictional transfer.
+- Published source only to isolated `/ux-preview/` with commit `5c931208`; main/root SDS Home Screen app remains unchanged. [Issue #2](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/2) stays OPEN pending actual owner iPhone retest and live Pages confirmation.
+
 # Documentation change log
 
 ## 2026-11-28 — D-056: closeout verification / open safety action guardrail
