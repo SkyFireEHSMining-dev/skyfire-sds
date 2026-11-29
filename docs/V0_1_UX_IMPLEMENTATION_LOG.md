@@ -129,11 +129,11 @@
 | New field-use wording | PASS | Heading reads **Verify reported chemical use**, distinct from manufacturer document verification. |
 | Unknown selected by default | PASS | **Unknown — field verification needed** shown in dropdown. |
 | Premature disposition absent before triage | PASS (pre-triage only) | Record triage button and the message **Disposition becomes available after triage is recorded**; no Resolve control appears. |
-| Post-triage closeout defaults to In Progress | **PENDING iPhone test** | Owner has not yet tapped Record triage in this new session; cannot mark D-056 safeguard fully accepted. |
+| Post-triage closeout defaults to In Progress | **PASS — owner iPhone screenshot** | After recording Unknown triage, Disposition dropdown visibly checks **Outstanding — keep In Progress**; warning states field verification remains outstanding and report stays In Progress. No Resolve action shown in this default state. |
 | Transfer to accountable OPEN action | **PENDING iPhone test** | No transfer path/action screenshot yet. |
 | Narrow-screen horizontal fitting | **OPEN UX observation** | Right edge of Online demo status, demo banner, authorization card and bottom navigation appears clipped in supplied screenshots. Could involve horizontal overflow or browser zoom/pan; inspect separately, do not declare root cause from screenshots alone. |
 
-**Next:** Owner taps **Record triage** with Unknown selected, then captures the new Disposition section. Confirm its initial choice is **Outstanding — keep In Progress** with no enabled Resolve action. Do not press Resolve. Continue transfer workflow only after that on-device gate passes.
+**Owner iPhone retest — D-056 post-triage default PASS (November 28, 2026):** The owner supplied a screenshot with the Disposition dropdown expanded; its selected option is **Outstanding — keep In Progress**. The explanatory card confirms the outstanding verification, and no Resolve button is visible for the selected default. This verifies the premature-closeout guard for the **default post-triage UI state**, but not all alternate paths or server-side controls (no backend exists). **Transfer to an accountable OPEN action is still untested on iPhone.** Next choose **Transfer to a tracked OPEN safety action** and inspect the newly displayed required owner/action fields before submitting. Keep Issue #1 open for full acceptance.
 
 ## Release boundary
 
