@@ -1,5 +1,13 @@
 # Documentation change log
 
+## 2026-11-28 — SDS teal icon and three-app family verified on iPhone
+
+- Owner screenshots confirm **Regulations (amber), Education (blue), SDS (teal)** Home Screen icons using the original SkyFire phoenix. All three branding colors/names **PASS** on the installed phone.
+- SDS app opens and retains **SkyFire SDS** as its internal product title. The installation sheet initially proposed **SkyFire SDS**; owner manually shortened the label to **SDS**. The final displayed name passes, but automatic default-label behavior remains unverified.
+- D-055 family visual acceptance complete. No real SDS, offline synchronization, reporting persistence, or safety-compliance capabilities were tested.
+- Resume user comparison of the separate navigable SDS UX redesign (Admin Inbox → Report → Triage), keeping the existing live root demo unchanged.
+
+
 ## 2026-11-28 — Education Home Screen branding verified on iPhone
 
 - Owner screenshot shows **Education** Home Screen title with **blue-bordered original SkyFire phoenix**, next to the previously verified amber Regulations icon. **PASS** for branding.
