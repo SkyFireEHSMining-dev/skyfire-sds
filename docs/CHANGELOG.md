@@ -1,5 +1,14 @@
 # Documentation change log
 
+## 2026-11-28 — D-056: closeout verification / open safety action guardrail
+
+- Owner approved a high-priority change after iPhone discovery that a report with Unknown field-verification status could be closed with a defaulted Confirmed in use disposition ([Issue #1](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/1)).
+- Model now rejects triage-only closeout. Verified closeout requires explicit outcome, updated non-Unknown triage and evidence; transfer requires owner plus outstanding action details and creates a distinct linked **OPEN** `A-###` record.
+- UX now defaults to **Outstanding — keep In Progress**, shows no Resolve button until a deliberate pathway is selected, and keeps transferred follow-ups prominently visible in Inbox. Chemical-use authorization is never changed by report closeout.
+- Protected against re-triaging an already-closed report; added/updated model and UX tests. Full GitHub [SDS UX Prototype Checks run 46212109501](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46212109501) **completed successfully**.
+- Safeguard developed on `prototype/v0.1-ux-redesign` and released only to the separate `/ux-preview/` Pages folder. **Root Home Screen SDS remains unchanged**. Actual iPhone behavior and final product design acceptance are pending; no operational SDS service is approved.
+
+
 ## 2026-11-28 — SDS teal icon and three-app family verified on iPhone
 
 - Owner screenshots confirm **Regulations (amber), Education (blue), SDS (teal)** Home Screen icons using the original SkyFire phoenix. All three branding colors/names **PASS** on the installed phone.
