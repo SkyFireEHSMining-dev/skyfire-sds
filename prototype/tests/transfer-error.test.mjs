@@ -11,10 +11,10 @@ const sw = readFileSync(resolve(rootDir, 'service-worker.js'), 'utf8');
 const modelSource = readFileSync(resolve(rootDir, 'model.mjs'), 'utf8');
 
 test('app and model share a cache-busted release rather than stale unversioned model', () => {
-  assert.match(html, /app\.mjs\?v=skyfire-closeout-v3/);
-  assert.match(appSource, /from '\.\/model\.mjs\?v=skyfire-closeout-v3'/);
-  assert.match(sw, /'\.\/app\.mjs\?v=skyfire-closeout-v3'/);
-  assert.match(sw, /'\.\/model\.mjs\?v=skyfire-closeout-v3'/);
+  assert.match(html, /app\.mjs\?v=skyfire-guided-v1/);
+  assert.match(appSource, /from '\.\/model\.mjs\?v=skyfire-guided-v1'/);
+  assert.match(sw, /'\.\/app\.mjs\?v=skyfire-guided-v1'/);
+  assert.match(sw, /'\.\/model\.mjs\?v=skyfire-guided-v1'/);
   assert.match(sw, /v0\.1-closeout-3/);
   assert.match(sw, /Code modules use network-first online/);
   assert.doesNotMatch(modelSource, /Select an eligible report and outcome\./,
