@@ -323,7 +323,7 @@ export function casePermissions(state,action,siteId,area,actor=state.role,now=Da
 }
 export function canSeeConcern(state,r,kind='team') {
   if(kind==='mine')return (r.submittedBy||'field')===state.role;
-  return r.status!=='local'&&(casePermissions(state,'view',r.siteId,r.area)||casePermissions(state,'review',r.siteId,r.area)||r.caseFlow?.owner===state.role);
+  return r.status!=='local'&&(casePermissions(state,'view',r.siteId,r.area)||casePermissions(state,'review',r.siteId,r.area)||casePermissions(state,'investigate',r.siteId,r.area)&&r.caseFlow?.owner===state.role);
 }
 export function eligibleCaseOwners(state,r) {
   return DEMO_PEOPLE.filter(p=>casePermissions(state,'investigate',r.siteId,r.area,p.id));
