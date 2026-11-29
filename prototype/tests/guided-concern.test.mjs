@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+ createDemoState, concernStage, concernOwner, submitConcern, reviewConcern, assignConcern,
+ submitConcernFindings, closeConcern, returnConcern, reopenConcern, casePermissions,
+ grantCaseCoverage, revokeCaseCoverage, setConnection, authorizationAt, findProduct
+} from '../model.mjs';
+
+const review={useState:'unknown',risk:'no',note:'Verify the reported product in the shop.'};
+const findings={findings:'The product was incorrectly identified.',actions:'Checked the actual label and corresponding demo record.',evidence:'Fictional label inspection and record reference.',useState:'misidentified',outstanding:'no'};
+const checks=[true,true,true];
+const switchRole=(s,role)=>({...s,role});
+const get=(s,id='R-001')=>s.reports.find(r=>r.id===id);
+
+test('assigned concern has one visible open lifecycle through return, completion and reopen',()=>{
+ let s=switchRole(createDemoState(),'admin');
+ assert.equal(concernStage(s,get(s)),'review');
+ assert.throws(()=>closeConcern(s,'R-001',{checks}),/submitted findings/);
+ s=reviewConcern(s,'R-001',review);
+ assert.equal(concernStage(s,get(s)),'reviewed');
+ s=assignConcern(s,'R-001',{owner:'supervisor',description:'Check the label and actual use.'});
+ assert.equal(concernStage(s,get(s)),'resolve');
+ assert.equal(concernOwner(s,get(s)),'Demo Supervisor');
+ assert.equal(s.safetyActions[0].status,'open');
+ assert.throws(()=>closeConcern(s,'R-001',{checks}));
+ s=switchRole(s,'supervisor');
+ s=submitConcernFindings(s,'R-001',findings);
+ assert.equal(concernStage(s,get(s)),'close');
+ assert.equal(s.safetyActions[0].status,'ready');
+ assert.throws(()=>closeConcern(s,'R-001',{checks}),/permission/);
+ s=switchRole(s,'admin');
+ s=returnConcern(s,'R-001','Please verify the actual replacement label.');
+ assert.equal(s.safetyActions[0].status,'open');
+ assert.equal(concernStage(s,get(s)),'resolve');
+ s=switchRole(s,'supervisor');
+ s=submitConcernFindings(s,'R-001',{...findings,outstanding:'yes'});
+ assert.equal(concernStage(s,get(s)),'resolve');
+ s=submitConcernFindings(s,'R-001',findings);
+ s=switchRole(s,'admin');
+ assert.throws(()=>closeConcern(s,'R-001',{checks:[true,true,false]}),/each verification/);
+ s=closeConcern(s,'R-001',{checks});
+ assert.equal(concernStage(s,get(s)),'closed');
+ assert.equal(s.safetyActions[0].status,'closed');
+ assert.equal(authorizationAt(findProduct(s,'chem-001'),'cinder'),'unconfirmed');
+ assert.ok(get(s).caseFlow.history.some(h=>h.event==='Concern closed'));
+ s=reopenConcern(s,'R-001','New fictional evidence was reported.');
+ assert.equal(concernStage(s,get(s)),'review');
+ assert.ok(get(s).caseFlow.history.some(h=>h.event==='Concern closed'));
+ assert.ok(get(s).caseFlow.history.some(h=>h.event==='Reopened'));
+});
+test('self-resolution does not create a needless action; unresolved authorization blocks closure',()=>{
+ let s=switchRole(createDemoState(),'admin');
+ s=reviewConcern(s,'R-001',review);
+ s=assignConcern(s,'R-001',{self:true,description:'Check fictional use.'});
+ assert.equal(s.safetyActions.length,0);
+ s=submitConcernFindings(s,'R-001',{...findings,useState:'unknown'});
+ assert.equal(concernStage(s,get(s)),'resolve');
+ s=submitConcernFindings(s,'R-001',{...findings,useState:'in-use'});
+ assert.throws(()=>closeConcern(s,'R-001',{checks}),/authorization is unresolved/);
+ s=returnConcern(s,'R-001','Verify unresolved authorization concern.');
+ s=submitConcernFindings(s,'R-001',findings);
+ const withExtra={...s,safetyActions:[{id:'A-extra',reportId:'R-001',status:'open'}]};
+ assert.throws(()=>closeConcern(withExtra,'R-001',{checks}),/remains open/);
+ s=closeConcern(s,'R-001',{checks});
+ assert.equal(concernStage(s,get(s)),'closed');
+});
+test('new product reports retain evidence exception and truthful simulated receipt',()=>{
+ let s=createDemoState();
+ const input={category:'New or Unlisted Chemical',siteId:'cinder',area:'Unknown area',reporter:'Demo Reporter',media:'none'};
+ assert.throws(()=>submitConcern(s,input),/evidence/);
+ s=setConnection(s,'offline').state;
+ let res=submitConcern(s,{...input,media:'unavailable'});
+ assert.equal(res.report.productId,null);
+ assert.equal(res.report.identity,'self-reported');
+ assert.equal(res.report.account,'Shared Shop Tablet');
+ assert.equal(concernStage(res.state,res.report),'local');
+ assert.equal(res.report.receivedAt,null);
+ const count=res.state.reports.length;
+ s=setConnection(res.state,'online').state;
+ assert.equal(s.reports.length,count);
+ assert.equal(concernStage(s,get(s,res.report.id)),'review');
+ assert.match(get(s,res.report.id).receivedAt,/simulated/);
+});
+test('temporary coverage is scoped, expires, is revocable, and cannot elevate itself',()=>{
+ let s=switchRole(createDemoState(),'admin');
+ const grant={person:'field',siteId:'cinder',area:'Maintenance Shop',permissions:['view','investigate','review','assign','close'],expiresAt:Date.now()+3600000,reason:'Fictional vacation coverage.'};
+ s=grantCaseCoverage(s,grant);
+ assert.equal(casePermissions(s,'review','cinder','Maintenance Shop','field'),true);
+ assert.equal(casePermissions(s,'review','silver','Maintenance Shop','field'),false);
+ assert.equal(casePermissions(s,'review','cinder','Processing','field'),false);
+ assert.equal(casePermissions(s,'review','cinder','Maintenance Shop','field',grant.expiresAt+1),false);
+ assert.throws(()=>grantCaseCoverage(switchRole(s,'field'),grant),/Administrator/);
+ assert.equal(casePermissions(setConnection(s,'offline').state,'close','cinder','Maintenance Shop','field'),false);
+ s=revokeCaseCoverage(s,s.coverage[0].id);
+ assert.equal(casePermissions(s,'review','cinder','Maintenance Shop','field'),false);
+});
+test('actual guided UI can traverse admin review, supervisor work and closure',async()=>{
+ const oldDocument=globalThis.document,oldWindow=globalThis.window;
+ const listeners=new Map(),fields={};
+ const root={innerHTML:'',addEventListener(type,fn){listeners.set(type,fn);}};
+ globalThis.document={getElementById(id){return id==='app'?root:fields[id]||null;}};
+ globalThis.window={scrollTo(){},requestAnimationFrame(cb){cb();},addEventListener(){},confirm(){return true;}};
+ const click=(action,data={})=>listeners.get('click')({target:{closest(sel){return sel==='[data-action]'?{dataset:{action,...data}}:null;}}});
+ const change=(id,value)=>listeners.get('change')({target:{id,value}});
+ const set=(id,value)=>fields[id]={value};
+ try{
+  await import('../app.mjs?guided-smoke='+Date.now());
+  assert.match(root.innerHTML,/SDS Library/);
+  assert.match(root.innerHTML,/Chemical Concerns/);
+  assert.doesNotMatch(root.innerHTML,/data-page="management"/);
+  change('role-switch','admin');
+  click('nav',{page:'concerns'});
+  click('nav',{page:'concern-list',filter:'review'});
+  click('g-open',{id:'R-001'});
+  assert.match(root.innerHTML,/Begin Safety Review/);
+  click('nav',{page:'concern-review'});
+  set('g-review-use','unknown');set('g-risk','no');set('g-review-note','Verify the fictional shop label.');
+  click('g-review');
+  assert.match(root.innerHTML,/Resolve Myself/);
+  click('nav',{page:'concern-assign'});
+  set('g-owner','supervisor');set('g-work','Verify the label and actual product.');
+  click('g-assign');
+  assert.match(root.innerHTML,/Demo Supervisor/);
+  change('role-switch','supervisor');
+  click('nav',{page:'concerns'});
+  click('nav',{page:'concern-list',filter:'assigned'});
+  click('g-open',{id:'R-001'});
+  click('nav',{page:'concern-findings'});
+  set('g-findings',findings.findings);set('g-actions',findings.actions);
+  set('g-evidence',findings.evidence);set('g-observation','misidentified');set('g-outstanding','no');
+  click('g-findings');
+  assert.match(root.innerHTML,/Ready for closure/);
+  change('role-switch','admin');
+  click('nav',{page:'concerns'});
+  click('nav',{page:'concern-list',filter:'ready'});
+  click('g-open',{id:'R-001'});
+  click('nav',{page:'concern-close'});
+  for(let i=1;i<=3;i++)fields['g-check-'+i]={type:'checkbox',checked:true};
+  click('g-close');
+  assert.match(root.innerHTML,/Concern Closed/);
+  assert.match(root.innerHTML,/Chemical-use authorization is unchanged/);
+ }finally{globalThis.document=oldDocument;globalThis.window=oldWindow;}
+});
