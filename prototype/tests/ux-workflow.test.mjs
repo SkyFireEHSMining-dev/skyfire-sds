@@ -9,7 +9,7 @@ test('role-specific navigation, focused report triage and separate use authoriza
   const listeners=new Map();
   const root={innerHTML:'', addEventListener(name,cb){listeners.set(name,cb);}};
   const fields={
-    'triage-use': { value:'in-use' },
+    'triage-use': { value:'unknown' },
     'triage-note': { value:'Fictional maintenance supervisor to verify chemical use.' },
     'close-outcome': { value:'' },
     'closure-evidence': {value:''},

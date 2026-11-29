@@ -17,11 +17,11 @@ test('SkyFire design tokens match established Safety/Education brand',()=>{
 test('original phoenix logo replaces generic shield without changing navigation',()=>{
   assert.match(app,/class=\"brand-logo\" src=\"\.\/icons\/skyfire-logo-192\.jpg\"/);
   assert.doesNotMatch(app,/class=\"brand-symbol\"/);
-  assert.match(app,/navButton\('library','Library','search'\)/);
-  assert.match(app,/navButton\('distribution','Updates','layers'\)/);
+  assert.match(app,/\['library','Library','search'\]/);
+  assert.match(app,/\['distribution','Updates','layers'\]/);
 });
 test('iPhone Home Screen logo uses original source asset',()=>{
-  assert.match(html,/rel=\"apple-touch-icon\"[^>]*href=\"\.\/icons\/skyfire-home-icon-v2\.jpg/);
-  assert.deepEqual(manifest.icons.map(icon=>icon.src),['./icons/skyfire-home-icon-v2.jpg','./icons/skyfire-logo-512.jpg']);
+  assert.match(html,/rel="apple-touch-icon"[^>]*href="\.\/icons\/family-home\/sds-teal-180\.png/);
+  assert.deepEqual(manifest.icons.map(icon=>icon.src),['./icons/family-home/sds-teal-192.png','./icons/family-home/sds-teal-512.png']);
   assert.equal(manifest.theme_color,'#f8fbfe');
 });
