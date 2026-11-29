@@ -18,7 +18,7 @@ test('original phoenix logo replaces generic shield without changing navigation'
   assert.match(app,/class=\"brand-logo\" src=\"\.\/icons\/skyfire-logo-192\.jpg\"/);
   assert.doesNotMatch(app,/class=\"brand-symbol\"/);
   assert.match(app,/\['library','Library','search'\]/);
-  assert.match(app,/\['distribution','Updates','layers'\]/);
+  assert.match(app,/\['management','Manage','file'\]/);
 });
 test('iPhone Home Screen logo uses original source asset',()=>{
   assert.match(html,/rel="apple-touch-icon"[^>]*href="\.\/icons\/family-home\/sds-teal-180\.png/);
