@@ -1,0 +1,24 @@
+name: SDS UX Prototype Checks
+on:
+  push:
+    branches:
+      - prototype/v0.1-ux-redesign
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          node --check prototype/model.mjs
+          node --check prototype/app.mjs
+          for file in prototype/tests/*.test.mjs; do node --check "$file"; done
+      - name: Run full fictional model and UX regression suite
+        run: node --test prototype/tests/*.test.mjs
