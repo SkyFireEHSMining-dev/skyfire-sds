@@ -197,6 +197,25 @@
 
 **Next, one step only:** Without refreshing the demo tab, tap **Reports inbox** above the report summary. Confirm **Open safety follow-ups — A-001 — OPEN** is visible even with the original report under Closed. Capture one screenshot; no further triage or report submission is needed.
 
+## Owner iPhone Inbox — OPEN A-001 remains visible (November 28, 2026)
+
+**Evidence:** Owner-provided iPhone screenshot from the separate fictional `/ux-preview/` administrator Reports Inbox, after successful transfer of report R-001 to safety action A-001. No screenshot or private data was committed to this public repository.
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| Independently tracked safety action remains visible after administrative report closure | **PASS — owner iPhone** | **Open safety follow-ups — 1 open**, showing **A-001 · From R-001** with badge **OPEN** at top of Inbox. |
+| Action retains accountable fictional owner | **PASS — owner iPhone** | **Owner: Demo Supervisor · Cinder Ridge** is visible. |
+| Outstanding field verification remains recognizable | **PASS — owner iPhone** | Action describes locating/verifying use of fictional MX-42 Cleaner in Cinder Ridge Maintenance Shop and documenting findings. |
+| Closed filter does not hide OPEN safety action | **PASS — owner iPhone** | Filter shows **Closed 1** and R-001 under Closed reports while A-001 remains visible above filters. |
+| Chemical-use authorization not silently approved | **PASS — earlier report-summary screenshot** | Separate **Use authorization unconfirmed** was visible after transfer; this screenshot itself does not display product authorization. |
+| End-to-end transfer with modeled follow-up | **PASS — fictional in-browser workflow** | Combined with earlier submission screenshot, the transferred report is closed, linked A-001 is OPEN and visible independently. |
+| Operational follow-up management, persistence, real notifications | **NOT IMPLEMENTED / NOT TESTED** | Demo actions exist only in browser memory; no real work orders, evidence-backed action completion or notifications. |
+| Validated rejection preserves typed fields on iPhone | **PENDING separate device acceptance** | Automated regression passed; user did not intentionally test an invalid submission after fix. |
+
+**Result:** Owner confirmed the full **R-001 transfer → A-001 created → Inbox OPEN follow-up visible** path. The originally observed premature closeout condition is guarded for this tested route. This is not final release approval. [Issue #1](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/1) and [Issue #2](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/2) retain the remaining untested paths; [Issue #3](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/3) remains the recorded confusing navigation/step status.
+
+**Next recommended product gap:** Define how a separately tracked OPEN safety action is updated, assigned, evidenced and ultimately completed/closed without losing unresolved hazard status. Ensure this is distinct from the original report's administrative closure and chemical-use authorization. Do not rely on demo in-memory action data operationally.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
