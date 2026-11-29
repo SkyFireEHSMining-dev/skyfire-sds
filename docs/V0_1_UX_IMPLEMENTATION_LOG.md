@@ -152,6 +152,18 @@
 
 **Next:** Populate entirely fictional **Demo Supervisor** as accountable owner and describe verification of the fictional cleaner's location and use in the maintenance shop. Submit the demonstration transfer, then inspect the report summary and administrator Inbox for a linked `A-###` item remaining OPEN. The parent report may close administratively, but the safety action must remain open and chemical-use authorization unchanged.
 
+## Owner iPhone finding — stale model cache / transfer form reset (November 28, 2026)
+
+**Evidence:** Owner screenshot after attempting to submit fictional R-001 transfer from the `/ux-preview/` Disposition form. The error toast reads **Select an eligible report and outcome** and the owner reports both required fields were cleared. **No transfer succeeded and no OPEN safety action was created.** No screenshot or personal information placed in the public repository.
+
+**Root-cause evidence:** The error string exists in the **superseded** `resolveReport()` model but not in the version deployed to GitHub; the browser displayed the new transfer UI but executed older model logic. The module import used an unchanged `./model.mjs` URL with cache-first service-worker handling. On validation error, the app rerendered, destroying unsaved form DOM. This strongly indicates a mixed-version cached browser module.
+
+**Fix:** Pin model import to `./model.mjs?v=skyfire-closeout-v3`, the same release as `app.mjs?v=skyfire-closeout-v3`; version the service-worker cache as `v0.1-closeout-3`; fetch JavaScript code modules network-first when online, falling back only to exact matching cached URLs. The app now captures and locally retains entered owner, action description and verification fields before validation and restores them after a rejected attempt. Successful submission or deliberate workflow navigation clears the draft.
+
+**Automated verification:** [GitHub Actions run 46217086867](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46217086867) **25 passed, 0 failed**. Added regression verifying failure preserves the entered text and subsequent valid retry creates an OPEN safety action, with chemical-use authorization unchanged. Staged [preview-branch commit 5c931208](https://github.com/SkyFireEHSMining-dev/skyfire-sds/commit/5c9312085e1f09add28fd18bd364ba3dfbaedef6) affects only `/ux-preview/`; the root app is byte-unchanged. **Final deployment and owner iPhone transfer retest pending at documentation time.**
+
+**Tracking:** [GitHub Issue #2](https://github.com/SkyFireEHSMining-dev/skyfire-sds/issues/2) remains OPEN for iPhone acceptance. The demo remains nonpersistent, with no real reports, SDSs, worker identity or safety notifications.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
