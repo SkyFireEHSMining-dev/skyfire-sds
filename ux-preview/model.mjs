@@ -11,7 +11,7 @@ export const SITES = Object.freeze([
 ]);
 export const CLASSIFICATIONS = ['routine', 'significant', 'uncertain'];
 export const TRIAGE = ['in-use', 'stored', 'unknown'];
-export const OUTCOMES = ['confirmed', 'not-found', 'misidentified'];
+export const OUTCOMES = ['confirmed', 'not-found', 'misidentified', 'transferred'];
 
 const initialProducts = [
   {
@@ -49,7 +49,7 @@ const initialReports = [
 export function createDemoState() {
   return {
     products: structuredClone(initialProducts), reports: structuredClone(initialReports),
-    nextReport: 2, role: 'field', connection: 'online', sessionMode: 'shared',
+    nextReport: 2, nextSafetyAction: 1, safetyActions: [], role: 'field', connection: 'online', sessionMode: 'shared',
     sessionAccount: 'Shared Shop Tablet', delegated: { triageCinder: false },
     cache: { cinder: { 'chem-001': 'r1', 'chem-002': 'r1' }, silver: { 'chem-001': 'r1' } },
     lastSync: { cinder: 'Nov 20, 2026 · 09:15 (demo)', silver: 'Nov 18, 2026 · 08:45 (demo)' },
@@ -147,7 +147,7 @@ export function setConnection(state, connection) {
 export function recordTriage(state, reportId, useState, note) {
   const s = structuredClone(state);
   const report = s.reports.find(r => r.id === reportId);
-  if (!report || report.status === 'local') throw new Error('Report is not in the simulated administrator queue.');
+  if (!report || report.status !== 'received') throw new Error('Only an open received report can be triaged.');
   if (!TRIAGE.includes(useState)) throw new Error('Select a triage use status.');
   if (!canPerform(s, 'triage', report.siteId)) throw new Error('Current demo role has no online triage permission for this site.');
   report.triage = { useState, note: String(note || '').slice(0, 500), by: s.role, at: 'Demo session' };
@@ -163,15 +163,66 @@ export function acknowledgeReport(state, reportId) {
   return s;
 }
 
-export function resolveReport(state, reportId, outcome) {
+/**
+ * Explicit closeout guardrails for the fictional, nonpersistent demo.
+ * A triage entry alone is never closure evidence.
+ * For transferred work, create a distinct OPEN action whose ownership and
+ * unresolved state remain visible after the parent report closes.
+ */
+export function resolveReport(state, reportId, outcome, closure = {}) {
   const s = structuredClone(state);
-  const report = s.reports.find(r=>r.id===reportId);
-  if (!report || report.status !== 'received' || !OUTCOMES.includes(outcome)) throw new Error('Select an eligible report and outcome.');
+  const report = s.reports.find(r => r.id === reportId);
+  if (!report || report.status !== 'received') throw new Error('Select an eligible received report.');
   if (!canPerform(s, 'resolve', report.siteId)) throw new Error('Only an online demo Admin can resolve the report.');
-  if (!report.triage) throw new Error('Record safety triage before resolution.');
+  if (!report.triage) throw new Error('Record safety triage before disposition.');
+  const mode = String(closure.mode || '');
+  if (!['verified','transferred'].includes(mode)) {
+    throw new Error('Field verification or an accountable open follow-up is required before report closure.');
+  }
+
+  let action = null;
+  if (mode === 'verified') {
+    if (!OUTCOMES.includes(outcome) || outcome === 'transferred') {
+      throw new Error('Select the verified field outcome. No result is selected by default.');
+    }
+    if (report.triage.useState === 'unknown') {
+      throw new Error('Field verification remains unknown. Update triage to a verified observation before closing.');
+    }
+    const evidence = String(closure.evidence || '').trim();
+    if (evidence.length < 12) throw new Error('Document the completed field verification evidence before closing.');
+    if (outcome === 'confirmed' && report.triage.useState !== 'in-use') {
+      throw new Error('Confirmed in use requires a matching verified in-use triage status.');
+    }
+    if (outcome === 'not-found' && report.triage.useState === 'in-use') {
+      throw new Error('Not found conflicts with in-use triage. Update the field verification record first.');
+    }
+    report.closure = { mode, evidence: evidence.slice(0,500), by:s.role, at:'Demo session' };
+    report.audit.push('Field verification recorded for closeout (simulated); chemical-use authorization unchanged.');
+  } else {
+    if (outcome !== 'transferred') {
+      throw new Error('A transferred concern requires the transferred-to-open-action disposition.');
+    }
+    const owner = String(closure.owner || '').trim();
+    const description = String(closure.description || '').trim();
+    if (owner.length < 3) throw new Error('Name the accountable fictional action owner.');
+    if (description.length < 12) throw new Error('Describe the outstanding safety verification and follow-up action.');
+    if (!Array.isArray(s.safetyActions)) s.safetyActions = [];
+    if (!Number.isInteger(s.nextSafetyAction)) s.nextSafetyAction = 1;
+    action = {
+      id: `A-${String(s.nextSafetyAction).padStart(3,'0')}`, reportId:report.id,
+      productId:report.productId, siteId:report.siteId, area:report.area,
+      owner:owner.slice(0,100), description:description.slice(0,500),
+      status:'open', created:'Demo session',
+      audit:['Created as open follow-up from report '+report.id+' (simulation).']
+    };
+    s.nextSafetyAction++;
+    s.safetyActions.unshift(action);
+    report.closure = { mode, linkedActionId:action.id, by:s.role, at:'Demo session' };
+    report.audit.push('Unresolved field verification transferred to OPEN safety action '+action.id+' (simulation).');
+  }
   report.status = 'resolved';
   report.disposition = outcome;
-  report.audit.push(`Resolved: ${outcome}. Fictional reporter notified in demo only. Authorization not changed.`);
+  report.audit.push('Report administratively closed (demo); no real notification or chemical-use approval occurred.');
   return s;
 }
 
