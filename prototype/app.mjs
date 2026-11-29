@@ -480,8 +480,8 @@ function act(action,element) {
       break;
     }
     case 'queue-filter': ui.queueFilter=element.dataset.filter;ui.page='queue';ui.toast='';break;
-    case 'open-queue-report': ui.reportId=id;ui.page='queue-detail';ui.toast='';break;
-    case 'open-queue-triage': ui.page='queue-triage';ui.toast='';break;
+    case 'open-queue-report': ui.reportId=id;ui.page='queue-detail';ui.closureMode='pending';ui.toast='';break;
+    case 'open-queue-triage': ui.page='queue-triage';ui.closureMode='pending';ui.toast='';break;
     case 'select-report': ui.reportId=id;ui.page='queue-detail';break;
     case 'triage-report': {
       demo=recordTriage(demo,id,document.getElementById('triage-use')?.value,document.getElementById('triage-note')?.value);
