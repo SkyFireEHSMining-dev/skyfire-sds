@@ -135,6 +135,23 @@
 
 **Owner iPhone retest — D-056 post-triage default PASS (November 28, 2026):** The owner supplied a screenshot with the Disposition dropdown expanded; its selected option is **Outstanding — keep In Progress**. The explanatory card confirms the outstanding verification, and no Resolve button is visible for the selected default. This verifies the premature-closeout guard for the **default post-triage UI state**, but not all alternate paths or server-side controls (no backend exists). **Transfer to an accountable OPEN action is still untested on iPhone.** Next choose **Transfer to a tracked OPEN safety action** and inspect the newly displayed required owner/action fields before submitting. Keep Issue #1 open for full acceptance.
 
+## Owner iPhone D-056 transfer form QA (November 28, 2026)
+
+**Evidence:** Owner-supplied iPhone screenshot of fictional R-001 Disposition with **Transfer to a tracked OPEN safety action** selected. No personal data or screenshots uploaded to this public repo.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Transfer option can be selected from Disposition | PASS (visual) | Dropdown shows **Transfer to a tracked OPEN safety action**. |
+| Persistent action clearly distinguished from report closure | PASS (visual text) | Warning states linked safety action will remain OPEN and visible in administrator Inbox. |
+| Accountability and unfinished work fields shown | PASS (visual) | **Accountable follow-up owner** and **Outstanding safety action** marked required. |
+| Submission validates nonempty owner and description | PENDING iPhone | No submission yet; model runtime/CI tests previously passed. |
+| OPEN action created with linked report and remains in Inbox | PENDING iPhone | No post-submit report detail or Inbox screenshot yet. |
+| Continued separation of chemical-use authorization | PENDING post-submit | UX text correctly explains distinction; final state to be checked. |
+
+**Minor UX observation:** Transfer button is visually enabled while required text fields are blank. The model validates those inputs and rejects insufficient values, but disabling the button until the fields are complete may improve clarity later. Do not treat this as proof of a bypass.
+
+**Next:** Populate entirely fictional **Demo Supervisor** as accountable owner and describe verification of the fictional cleaner's location and use in the maintenance shop. Submit the demonstration transfer, then inspect the report summary and administrator Inbox for a linked `A-###` item remaining OPEN. The parent report may close administratively, but the safety action must remain open and chemical-use authorization unchanged.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
