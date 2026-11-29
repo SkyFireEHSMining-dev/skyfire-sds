@@ -50,6 +50,26 @@
 
 **Next:** User taps **Review & record triage** and shares a screenshot. Review focused form controls and prerequisite behavior; afterward ask whether navigation feels easier than the old one-page admin queue. Do not treat this as final design approval or a live safety workflow.
 
+## Owner iPhone UX comparison — focused triage (November 28, 2026)
+
+**Evidence:** Two owner-supplied iPhone screenshots showing Step **03 Triage** for fictional R-001, with the page's upper and lower portions visible. No screenshots or personal identifiers added to this public repository.
+
+| Acceptance point | Result | Evidence |
+| --- | --- | --- |
+| Summary → focused triage screen navigation | PASS | Separate **Initial safety triage** screen opens with breadcrumb back to Report summary and step indicator highlighting **03 Triage**. |
+| Product/site clearly identified | PASS (visual) | MX-42 Cleaner · Cinder Ridge shown beneath page heading. |
+| Use authorization remains distinct | PASS (visual) | **Use authorization unconfirmed** remains displayed with direct field-communication reminder. |
+| Triage state selection and notes | PASS (visible, input not yet exercised) | Dropdown defaults to **Unknown — field verification needed**; Follow-up notes field present. |
+| Primary next action | PASS (visual) | **Record triage** button is prominent. |
+| Resolution gated until triage | PASS (pre-action visibility only) | Message says disposition becomes available after triage is recorded; no disposition controls visible in pre-submit screenshot. |
+| Audit history secondary | PASS (visual) | Collapsed Audit history remains accessible below. |
+| Triage submission and post-triage disposition | PENDING | No submission or post-submit screenshot yet in redesigned version. |
+| Final comparative UX preference | PENDING | Owner has not yet explicitly approved final design or requested rollout into root application. |
+
+**Minor UX copy issue (WORKING, not implemented):** The section header **“Document field verification”** might suggest manufacturer SDS-document verification, while its controls ask about observed chemical use and field follow-up. Consider renaming to **“Verify reported chemical use”** after owner feedback. Preserve manufacturer document-verification workflow as a distinct control.
+
+**Next owner action:** Select a fictional triage state, enter optional fictional follow-up notes, tap **Record triage**, and inspect the newly available disposition controls. Confirm whether this focused view is easier to navigate than the original one-page Queue. No actual chemical authorization or safety action is performed.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
