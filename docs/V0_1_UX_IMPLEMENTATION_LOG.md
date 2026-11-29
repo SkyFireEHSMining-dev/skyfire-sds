@@ -35,6 +35,21 @@
 - Added `prototype/tests/ux-workflow.test.mjs` to the branch. This plus existing suite is **not a substitute for owner iPhone acceptance**; full Node suite execution is not independently confirmed in this environment.
 - CSS and mobile layout require hands-on review of the published preview. Do not claim a browser/device pass before testing.
 
+## Owner iPhone UX comparison — Inbox and report summary (November 28, 2026)
+
+**Evidence:** Three owner-supplied iPhone screenshots from the separately hosted `/ux-preview/` site. Do not upload personal-device screenshots into the public repository.
+
+| Acceptance area | Result | Observed evidence |
+| --- | --- | --- |
+| Admin Inbox renders and filters are clearly presented | PASS (screen rendering) | Needs review (1), In progress (0), Closed (0); fictional R-001 product and site/work area visible in a concise report row. |
+| Selecting a report opens a separate focused summary | PASS (navigation) | R-001 opens with breadcrumb back to Reports inbox and step indicator highlighting **02 Report**. |
+| Chemical-use status remains prominent | PASS (screen rendering) | Separate orange-accented **Use authorization unconfirmed** section; explicitly says manufacturer document verification or report review does not authorize use. |
+| Observation and attribution are accessible | PASS (screen rendering) | Fictional worker observation, self-reported person, and Shared Shop Tablet session displayed separately. |
+| Next required action is clear | PASS (screen rendering) | Standalone **Review & record triage** button under **Next action**, with separate acknowledgment and expandable audit-history control. |
+| Full triage workflow and usability preference | PENDING | User has not yet opened triage or given a clear final comparison judgment. |
+
+**Next:** User taps **Review & record triage** and shares a screenshot. Review focused form controls and prerequisite behavior; afterward ask whether navigation feels easier than the old one-page admin queue. Do not treat this as final design approval or a live safety workflow.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
