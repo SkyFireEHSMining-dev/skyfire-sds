@@ -53,15 +53,47 @@ test('supervisor has default visibility and scoped triage only when delegated',(
  assert.equal(canPerform(s,'triage','cinder'),false);
 });
 
-test('admin may only triage and publish while online; resolve requires triage',()=>{
+test('admin closure requires triage AND documented field verification while online',()=>{
  let s=createDemoState();s.role='admin';
  assert.throws(()=>resolveReport(s,'R-001','confirmed'),/triage/i);
  s=recordTriage(s,'R-001','in-use','Field follow-up required.');
- s=resolveReport(s,'R-001','confirmed');
+ assert.throws(()=>resolveReport(s,'R-001','confirmed'),/verification or an accountable open follow-up/i);
+ assert.throws(()=>resolveReport(s,'R-001','confirmed',{mode:'verified',evidence:'short'}),/verification evidence/i);
+ s=resolveReport(s,'R-001','confirmed',{
+   mode:'verified',evidence:'Fictional inspector checked the cleaner label and verified reported shop use.'
+ });
  assert.equal(s.reports[0].status,'resolved');
+ assert.equal(s.reports[0].closure.mode,'verified');
+ assert.equal(s.safetyActions.length,0);
  assert.equal(authorizationAt(findProduct(s,'chem-001'),'cinder'),'unconfirmed');
  s=setConnection(s,'offline').state;
  assert.throws(()=>publishDemoRevision(s,'chem-001',{fixtureChecked:true,classifiedAs:'routine'}),/online/);
+});
+
+test('unknown field verification cannot close without a separately tracked open action',()=>{
+ let s=createDemoState();s.role='admin';
+ s=recordTriage(s,'R-001','unknown','Supervisor to verify chemical location and use.');
+ const baseline=structuredClone(s);
+ assert.throws(()=>resolveReport(s,'R-001','confirmed',{mode:'verified',
+   evidence:'A fictional note was entered without changing unknown status.'
+ }),/remains unknown/i);
+ assert.throws(()=>resolveReport(s,'R-001','transferred',{mode:'transferred',
+   owner:'Demo Supervisor',description:''}),/outstanding safety verification/i);
+ assert.throws(()=>resolveReport(s,'R-001','confirmed',{mode:'transferred',
+   owner:'Demo Supervisor',description:'Verify location and use at Cinder Ridge shop.'
+ }),/transferred-to-open-action/i);
+ assert.deepEqual(s,baseline,'Rejected operations must not mutate original state.');
+ s=resolveReport(s,'R-001','transferred',{mode:'transferred',
+   owner:'Demo Supervisor',description:'Verify location and use at Cinder Ridge maintenance shop.'
+ });
+ assert.equal(s.reports[0].status,'resolved');
+ assert.equal(s.reports[0].disposition,'transferred');
+ assert.equal(s.reports[0].closure.linkedActionId,'A-001');
+ assert.equal(s.safetyActions[0].status,'open');
+ assert.equal(s.safetyActions[0].owner,'Demo Supervisor');
+ assert.equal(s.safetyActions[0].reportId,'R-001');
+ assert.match(s.reports[0].audit.at(-2),/OPEN safety action/);
+ assert.equal(authorizationAt(findProduct(s,'chem-001'),'cinder'),'unconfirmed');
 });
 
 test('publication advances revision and creates separate pending device and binder tasks',()=>{
