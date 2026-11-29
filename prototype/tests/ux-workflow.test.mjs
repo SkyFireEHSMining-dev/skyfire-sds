@@ -11,7 +11,10 @@ test('role-specific navigation, focused report triage and separate use authoriza
   const fields={
     'triage-use': { value:'in-use' },
     'triage-note': { value:'Fictional maintenance supervisor to verify chemical use.' },
-    'close-outcome': { value:'confirmed' }
+    'close-outcome': { value:'' },
+    'closure-evidence': {value:''},
+    'follow-up-owner': {value:''},
+    'follow-up-description': {value:''}
   };
   globalThis.document={getElementById(id){return id==='app'?root:fields[id]||null;}};
   globalThis.window={
@@ -48,14 +51,26 @@ test('role-specific navigation, focused report triage and separate use authoriza
       'Disposition should wait until triage is recorded');
 
     click('triage-report',{id:'R-001'});
-    assert.match(root.innerHTML,/data-action="resolve-report"/);
     assert.match(root.innerHTML,/Disposition/);
-
+    assert.doesNotMatch(root.innerHTML,/data-action="resolve-report"/,
+      'An unknown report must stay In Progress after triage.');
+    change('closure-mode','verified');
+    assert.match(root.innerHTML,/Field verification is still recorded as Unknown/);
+    assert.match(root.innerHTML,/data-action="resolve-report"[^>]*disabled/,
+      'Unknown status blocks verified closeout even with notes.');
+    change('closure-mode','transferred');
+    fields['follow-up-owner'].value='Demo Supervisor';
+    fields['follow-up-description'].value='Verify location and actual use of fictional cleaner in the shop.';
     click('resolve-report',{id:'R-001'});
-    assert.match(root.innerHTML,/Closed \(demo\)/);
+    assert.match(root.innerHTML,/Safety follow-up still OPEN/);
+    assert.match(root.innerHTML,/A-001/);
     assert.match(root.innerHTML,/Use authorization unconfirmed/,
-      'Report resolution cannot silently authorize chemical use');
+      'Transfer cannot silently authorize chemical use');
 
+    click('nav',{page:'queue'});
+    assert.match(root.innerHTML,/Open safety follow-ups/);
+    assert.match(root.innerHTML,/A-001/);
+    assert.match(root.innerHTML,/Owner: Demo Supervisor/);
     click('nav',{page:'settings'});
     assert.match(root.innerHTML,/Supervisor may record triage/);
     assert.doesNotMatch(root.innerHTML,/R-001 · MX-42 Cleaner/);
