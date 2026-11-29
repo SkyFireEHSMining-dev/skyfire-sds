@@ -120,6 +120,21 @@
 
 **Remaining acceptance gate:** Reopen `/ux-preview/` in Safari. From Admin → Inbox → R-001 → Triage, record fictional Unknown status. Confirm Disposition initially reads **Outstanding — keep In Progress** and no Resolve button appears. Select the transfer route and verify required accountable owner/action fields; do not assume a real work order is created or a field worker informed. The original root demo remains separate. Issue #1 remains open pending owner iPhone acceptance and broader policy decisions.
 
+## Owner iPhone retest — D-056 initial triage screen (November 28, 2026)
+
+**Evidence:** Two owner-supplied iPhone screenshots of Admin → Inbox → R-001 → Initial safety triage in the updated separate UX preview. Screenshots are not uploaded to the public repository.
+
+| Verification point | Result | Evidence |
+| --- | --- | --- |
+| New field-use wording | PASS | Heading reads **Verify reported chemical use**, distinct from manufacturer document verification. |
+| Unknown selected by default | PASS | **Unknown — field verification needed** shown in dropdown. |
+| Premature disposition absent before triage | PASS (pre-triage only) | Record triage button and the message **Disposition becomes available after triage is recorded**; no Resolve control appears. |
+| Post-triage closeout defaults to In Progress | **PENDING iPhone test** | Owner has not yet tapped Record triage in this new session; cannot mark D-056 safeguard fully accepted. |
+| Transfer to accountable OPEN action | **PENDING iPhone test** | No transfer path/action screenshot yet. |
+| Narrow-screen horizontal fitting | **OPEN UX observation** | Right edge of Online demo status, demo banner, authorization card and bottom navigation appears clipped in supplied screenshots. Could involve horizontal overflow or browser zoom/pan; inspect separately, do not declare root cause from screenshots alone. |
+
+**Next:** Owner taps **Record triage** with Unknown selected, then captures the new Disposition section. Confirm its initial choice is **Outstanding — keep In Progress** with no enabled Resolve action. Do not press Resolve. Continue transfer workflow only after that on-device gate passes.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
