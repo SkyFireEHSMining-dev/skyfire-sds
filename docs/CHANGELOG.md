@@ -1,3 +1,10 @@
+## 2026-11-28 — D-068: connected guided workflow prototype implemented and deployed
+
+- Implemented owner-approved mobile-first home/workspace navigation, connected Report → Review → Resolve → Close lifecycle with return/reopen and required-action guards, and simulated role/scoped/time-limited permissions in actual application source on `prototype/v0.1-ux-redesign`.
+- Tested source commit `a147ad5311fd0fd57aebd84938ff17aaa00831f2`: [GitHub Actions run 46240015156](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46240015156), 30/30 automated tests passed. A prior regression assertion concerning escaped ampersand text was corrected. Automated model/UX tests do not substitute for independent iPhone acceptance or production security testing.
+- Published only the six `ux-preview/` files in commit `b3c72a95876a2658866509f3a6f01b70555ec801`; [Pages deployment 46240097804](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46240097804) completed successfully. Root Home Screen SDS app unchanged. Preview: https://skyfireehsmining-dev.github.io/skyfire-sds/ux-preview/.
+- DEMO ONLY: fictional data, simulated permissions and evidence, no production authentication, real SDS access, actual notification delivery, or offline synchronization. Issue #3/#4 remain open pending independent owner acceptance. Do not promote or use operationally without separate approval and implementation/testing.
+
 ## 2026-11-28 — iPhone transfer-form cache mismatch resolved in UX prototype (QA pending)
 
 - Owner saw an outdated error and the transfer form emptied after a failed submit. The old-model error indicates a mixed cached JavaScript module; the model rejected the transfer before creating any action.
