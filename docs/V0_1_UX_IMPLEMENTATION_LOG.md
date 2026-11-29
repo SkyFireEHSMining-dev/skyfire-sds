@@ -104,6 +104,22 @@
 
 **Testing gate:** Do **not** press Resolve in this particular unverified fictional scenario. Owner should approve the safeguard's general principle before we modify closeout logic and retest the UX. Final redesign/operational approval remains pending.
 
+## D-056 guardrail implementation and release QA (November 28, 2026)
+
+**Owner authorization:** The owner approved preventing premature closure while field verification remains outstanding, except by explicit transfer to a separately tracked and accountable OPEN action. Confirmed as D-056 in `main/docs/DECISION_REGISTER.md`. This is approval for **fictional prototype safety-design guardrails**, not final mine operational policy.
+
+**Model behavior implemented in `prototype/model.mjs`:**
+- A triage entry is not sufficient to resolve a report. Missing closure pathway fails.
+- **Verified pathway:** A deliberate outcome and field verification evidence are required. Unknown triage cannot be verified closed until changed to a substantiated state; conflicting outcomes are rejected.
+- **Transferred pathway:** A fictional accountable owner and description of outstanding verification are required. A separate `A-###` record is created with status **OPEN**, linked to the original report; report closure does not complete the safety action.
+- The original product's chemical-use authorization and report audit history remain separate. Closed reports cannot be re-triaged.
+
+**UX changes:** Default Disposition selection is **Outstanding — keep In Progress** with no enabled resolve action. Selecting Completed field verification opens evidence/outcome fields; selecting Transfer opens owner and required follow-up fields. A linked open safety action is prominently displayed in both the report summary and above Inbox filters, even when the parent report is closed. Renamed the triage section to **Verify reported chemical use** to distinguish a field-use investigation from manufacturer SDS-document verification.
+
+**Verification:** JavaScript runtime/model checks passed for non-mutating rejection of invalid closure, unknown verification block, missing owner/action block, transfer creation and open-state visibility, verified closeout with evidence, and preserved chemical-use authorization. GitHub Actions [SDS UX Prototype Checks run 46212109501](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46212109501) completed with **23 passed / 0 failed** (including syntax and regression checks). Deployment of revised UX subfolder in [Pages run 46212159419](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46212159419) completed successfully. The existing main/root Home Screen SDS application was confirmed byte-unchanged by the preview-branch tree comparison.
+
+**Remaining acceptance gate:** Reopen `/ux-preview/` in Safari. From Admin → Inbox → R-001 → Triage, record fictional Unknown status. Confirm Disposition initially reads **Outstanding — keep In Progress** and no Resolve button appears. Select the transfer route and verify required accountable owner/action fields; do not assume a real work order is created or a field worker informed. The original root demo remains separate. Issue #1 remains open pending owner iPhone acceptance and broader policy decisions.
+
 ## Release boundary
 
 The current root GitHub Pages demo must remain unchanged. Publish the redesign **only as a separate `/ux-preview/` subfolder** within the preview branch and do not merge the redesign into `main` or overwrite the existing Pages root application. Public demo access is already approved, but no production SDS data or operational use is authorized.
