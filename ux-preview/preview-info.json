@@ -1,6 +1,9 @@
 {
   "demo_only": true,
   "code_source": "prototype/v0.1-ux-redesign",
+  "source_commit": "a147ad5311fd0fd57aebd84938ff17aaa00831f2",
   "branch": "preview/v0.1-home-screen",
-  "notes": "This preview is not an operational SDS system. Real reporting, authentication, offline sync and manufacturer SDS access are not implemented."
+  "release": "skyfire-guided-v1",
+  "tests": "30/30 automated tests passed (GitHub Actions run 46240015156)",
+  "notes": "Fictional connected workflow. Not an operational SDS system. Real reporting, authentication, offline sync and manufacturer SDS access are not implemented."
 }

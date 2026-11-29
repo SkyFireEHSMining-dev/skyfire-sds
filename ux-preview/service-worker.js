@@ -1,13 +1,13 @@
 /* SkyFire SDS v0.1 demo: app-shell caching only.
    This is NOT production SDS storage or genuine offline worker-report delivery. */
 const CACHE_PREFIX = 'skyfire-sds-ux-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v0.1-closeout-3`;
+const CACHE_NAME = `${CACHE_PREFIX}v0.1-guided-1`;
 const SHELL_URLS = [
   './',
   './index.html',
-  './styles.css?v=skyfire-closeout-v2',
-  './app.mjs?v=skyfire-closeout-v3',
-  './model.mjs?v=skyfire-closeout-v3',
+  './styles.css?v=skyfire-guided-v1',
+  './app.mjs?v=skyfire-guided-v1',
+  './model.mjs?v=skyfire-guided-v1',
   './manifest.webmanifest',
   './icons/skyfire-logo-192.jpg',
   './icons/skyfire-home-icon-v2.jpg',

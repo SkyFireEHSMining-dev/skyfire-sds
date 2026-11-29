@@ -2,12 +2,14 @@ import {
   createDemoState, findProduct, currentVersion, versionForDisplay, authorizationAt,
   canPerform, submitDemoReport, setConnection, recordTriage, acknowledgeReport,
   resolveReport, publishDemoRevision, synchronizeDemoDevice, confirmDemoBinder,
-  setDemoDelegation, DEMO_WARNING, SITES, CLASSIFICATIONS
-} from './model.mjs?v=skyfire-closeout-v3';
+  setDemoDelegation, DEMO_WARNING, SITES, CLASSIFICATIONS,
+  DEMO_PEOPLE, CONCERN_TYPES, concernStage, concernOwner, casePermissions, canSeeConcern, eligibleCaseOwners,
+  grantCaseCoverage, revokeCaseCoverage, submitConcern, reviewConcern, assignConcern, submitConcernFindings, returnConcern, closeConcern, reopenConcern
+} from './model.mjs?v=skyfire-guided-v1';
 
 let demo = createDemoState();
 let ui = {
-  page: 'library', productId: 'chem-001', siteId: 'cinder', query: '', history: false,
+  page: 'home', guidedDraft: {}, guidedFilter:'mine', productId: 'chem-001', siteId: 'cinder', query: '', history: false,
   modalVersion: null, reportId: 'R-001', adminProductId: 'chem-001',
   fixtureChecked: false, classification: 'uncertain', toast: '', queueFilter: 'review', closureMode: 'pending',
   closureDraft: {'follow-up-owner':'', 'follow-up-description':'', 'closure-evidence':'', 'close-outcome':''},
@@ -73,21 +75,17 @@ const statuses = (p,siteId) => {
   return `<div class="status-grid"><div class="status-block"><small>Document status</small><strong class="text-positive">${icon('shield',15)} Verified fixture <em>(simulated)</em></strong></div><div class="status-block"><small>Site use authorization</small><strong class="text-${authTone(use)}">${escapeHTML(labelForAuthorization(use))}</strong></div></div>`;
 };
 function navButton(page,name,glyph) {
-  const active=ui.page===page || (page==='library' && ['detail','report'].includes(ui.page)) || (page==='queue' && ['queue-detail','queue-triage'].includes(ui.page));
+  const active=ui.page===page || (page==='library' && ['detail','report'].includes(ui.page)) || (page==='concerns' && ui.page.startsWith('concern')) || (page==='management'&&['inventory','documents','distribution','labels'].includes(ui.page)) || (page==='settings'&&ui.page==='coverage') || (page==='queue' && ['queue-detail','queue-triage'].includes(ui.page));
   return `<button type="button" class="nav-item ${active?'is-active':''}" data-action="nav" data-page="${page}" ${active?'aria-current="page"':''}>${icon(glyph)}<span>${name}</span></button>`;
 }
 function shell(content) {
   const online=demo.connection==='online';
   const siteOptions=SITES.map(s=>`<option value="${s.id}" ${ui.siteId===s.id?'selected':''}>${txt(s.name)}</option>`).join('');
-  const links = demo.role==='admin'
-    ? [['library','Library','search'],['queue','Inbox','clipboard'],['documents','SDS','file'],['distribution','Updates','layers'],['settings','Settings','users']]
-    : demo.role==='supervisor'
-      ? [['library','Library','search'],['reports','Reports','flag'],['queue','Team','clipboard']]
-      : [['library','Library','search'],['reports','Reports','flag']];
+  const links = [['home','Home','layers'],['library','Library','search'],['concerns','Concerns','clipboard'],...(demo.role==='admin'?[['management','Manage','file'],['settings','Settings','users']]:[])];
   const navigation = links.map(([page,label,glyph])=>navButton(page,label,glyph)).join('');
-  return `<div class="shell">
+  return `<div class="shell ${ui.page==='home'?'g-home-shell':'g-workspace-shell'}">
     <header class="topbar">
-      <div class="brand-lockup"><img class="brand-logo" src="./icons/skyfire-logo-192.jpg" alt="SkyFire phoenix logo" width="52" height="52" /><div><div class="brand">SkyFire <b>SDS</b></div><div class="brand-note">Navigation UX preview · v0.1</div></div></div>
+      <div class="brand-lockup"><img class="brand-logo" src="./icons/skyfire-logo-192.jpg" alt="SkyFire phoenix logo" width="52" height="52" /><div><div class="brand">SkyFire <b>SDS</b></div><div class="brand-note">Connected workflow preview · DEMO</div></div></div>
       <div class="header-tools">
         <label class="header-control">Role preview <select id="role-switch" aria-label="Simulated user role"><option value="field" ${demo.role==='field'?'selected':''}>Field User</option><option value="supervisor" ${demo.role==='supervisor'?'selected':''}>Supervisor</option><option value="admin" ${demo.role==='admin'?'selected':''}>Admin</option></select></label>
         <button class="network ${online?'connected':'disconnected'}" data-action="toggle-network" type="button" aria-label="Toggle simulated connectivity">${icon('wifi',17)} ${online?'Online demo':'Offline demo'}</button>
@@ -103,7 +101,7 @@ function shell(content) {
       </aside>
       <main class="main-content" id="main-content" tabindex="-1">${content}</main>
     </div>
-    <nav class="mobile-nav" aria-label="Demo navigation">${navigation}</nav>
+    ${ui.page!=='home'?`<nav class="mobile-nav" aria-label="Demo navigation">${navigation}</nav>`:''}
     ${ui.toast?`<div class="toast" role="${ui.toastCritical?'alert':'status'}">${icon('info',18)}<span>${txt(ui.toast)}</span><button type="button" data-action="dismiss-toast" aria-label="Close message">${icon('close',16)}</button></div>`:''}
     ${ui.modalVersion?renderDocumentModal():''}
   </div>`;
@@ -124,7 +122,7 @@ function libraryView() {
       const assigned=p.assignments.some(a=>a.siteId===ui.siteId);
       return `<button class="product-row" type="button" data-action="product" data-id="${p.id}"><div class="product-icon">${icon('file',21)}</div><div class="product-info"><strong>${txt(p.name)}</strong><small>${txt(p.manufacturer)} · ${txt(p.code)}</small></div><div class="product-end"><span class="tiny-state">${assigned?'In selected site':'Other site'}</span>${icon('arrow',17)}</div></button>`;
     }).join(''):`<div class="empty">No fictional products matched this search.</div>`}</div>
-    <div class="aside-tip">${icon('info',18)}<div><strong>Have a chemical that's missing?</strong><p>In this v0.1 demo, start from any fictional chemical to practice the report flow. Real unknown-product entry is a later milestone.</p></div></div>`;
+    <div class="aside-tip">${icon('info',18)}<div><strong>Have a chemical that's missing?</strong><p>Report a new or unidentified chemical from Chemical Concerns. All records are fictional.</p></div></div>`;
 }
 
 function detailView() {
@@ -428,8 +426,8 @@ function renderDocumentModal(){
   return `<div class="modal-backdrop" data-action="close-modal"><section class="document-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header><div><div class="eyebrow">FICTIONAL DOCUMENT PREVIEW</div><h2 id="modal-title">${txt(p.name)} · ${txt(v.label)}</h2></div><button class="icon-btn" type="button" data-action="close-modal" aria-label="Close document">${icon('close',22)}</button></header><div class="modal-body"><div class="fixture-masthead">${txt(DEMO_WARNING)}</div><div class="fixture-sheet"><div class="fixture-brand">MOCK DOCUMENT · DEMO FIXTURE</div><h3>${txt(p.name)}</h3><p>${txt(p.manufacturer)}</p><div class="fixture-rule"></div><strong>${txt(v.label)} ${latest&&!offline?'· Latest published demo revision':'· Historical or cached demo revision'}</strong><p>Sample screen to test navigation, revision labels and hierarchy. It intentionally contains <strong>no chemical hazards, exposure limits, protective equipment instructions or emergency procedures</strong>.</p><div class="fake-line wide-line"></div><div class="fake-line"></div><div class="fake-line short-line"></div><div class="faux-disclaimer">This preview is not a Safety Data Sheet and is not suitable for safety decisions.</div></div></div><footer><span>${txt(v.published)} · ${offline?'Offline demo cache':'Online demo catalog'}</span><button type="button" class="secondary-btn" data-action="close-modal">Close viewer</button></footer></section></div>`;
 }
 function render() {
-  let content;
-  switch(ui.page){
+  let content=gView();
+  if(content===undefined) switch(ui.page){
     case 'detail':content=detailView();break;
     case 'report':content=reportView();break;
     case 'reports':content=reportsView();break;
@@ -457,10 +455,11 @@ function act(action,element) {
   ui.toastCritical = false;
   const previousPage = ui.page;
   const id=element.dataset.id;
+  if(action.startsWith('g-') && gAct(action,element)){render();resetScrollOnPageChange(previousPage);return;}
   switch(action){
-    case 'nav': ui.page=element.dataset.page; ui.toast=''; break;
+    case 'nav': gNavigate(element.dataset.page,element); break;
     case 'product': ui.productId=id;ui.page='detail';ui.history=false;ui.toast=''; break;
-    case 'start-report': ui.productId=id;ui.page='report';ui.toast=''; break;
+    case 'start-report': ui.productId=id;ui.guidedProduct=id;ui.guidedCategory=CONCERN_TYPES[2];ui.guidedDraft={};ui.page='concern-report';ui.toast=''; break;
     case 'view-current': {const shown=versionForDisplay(demo,ui.productId,ui.siteId);if(shown?.version)ui.modalVersion=shown.version.id;break;}
     case 'view-revision': ui.productId=id;ui.modalVersion=element.dataset.version;break;
     case 'close-modal': ui.modalVersion=null;break;
@@ -514,7 +513,7 @@ function act(action,element) {
     }
     case 'sync-device':demo=synchronizeDemoDevice(demo,id||ui.productId,element.dataset.site||ui.siteId);ui.toast='Simulated device cache updated. This does not sync a real device.';break;
     case 'confirm-binder':demo=confirmDemoBinder(demo,id);ui.toast='Simulated binder replacement confirmed. No physical binder was checked.';break;
-    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'library',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review',closureMode:'pending',closureDraft:{'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''}};}break;
+    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'home',guidedDraft:{},guidedFilter:'mine',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review',closureMode:'pending',closureDraft:{'follow-up-owner':'','follow-up-description':'','closure-evidence':'','close-outcome':''}};}break;
   }
   render();
   resetScrollOnPageChange(previousPage);
@@ -522,17 +521,18 @@ function act(action,element) {
 root.addEventListener('click',e=>{
   const el=e.target.closest('[data-action]');if(!el)return;
   if(el.dataset.action==='close-modal' && e.target.closest('.document-modal') && !e.target.closest('button'))return;
-  try{act(el.dataset.action,el);}catch(err){ui.toast=err.message;ui.toastCritical=true;render();}
+  try{for(const field of document.querySelectorAll?.('[id^="g-"]')||[])gCapture(field);act(el.dataset.action,el);}catch(err){ui.toast=err.message;ui.toastCritical=true;render();}
 });
 root.addEventListener('change',e=>{
  const el=e.target;
+ if(gCapture(el)){if(['g-category','g-product','g-preset','g-grant-site','g-duration'].includes(el.id))render();return;}
  const previousPage = ui.page;
  ui.toastCritical = false;
  try{
   switch(el.id){
-   case 'role-switch':demo.role=el.value;ui.page='library';ui.queueFilter='review';ui.toast='Role preview changed. No authentication occurred.';break;
+   case 'role-switch':demo.role=el.value;ui.guidedDraft={};ui.page='home';ui.queueFilter='review';ui.toast='Role preview changed. No authentication occurred.';break;
    case 'mobile-site-switch':
-   case 'site-switch':ui.siteId=el.value;ui.page='library';ui.query='';ui.toast='';break;
+   case 'site-switch':ui.siteId=el.value;ui.page=ui.page==='home'?'home':'library';ui.guidedDraft={};ui.query='';ui.toast='';break;
    case 'session-mode':demo.sessionMode=el.value;demo.sessionAccount=el.value==='shared'?'Shared Shop Tablet':'Jordan Demo Account';break;
    case 'admin-product':ui.adminProductId=el.value;ui.fixtureChecked=false;break;
    case 'classification':ui.classification=el.value;break;
@@ -547,6 +547,7 @@ root.addEventListener('change',e=>{
  }catch(err){ui.toast=err.message;ui.toastCritical=true;render();}
 });
 root.addEventListener('input',e=>{
+ if(gCapture(e.target))return;
  if (['follow-up-owner','follow-up-description','closure-evidence'].includes(e.target.id)) {
    ui.closureDraft[e.target.id]=e.target.value;
    return;
@@ -558,5 +559,241 @@ root.addEventListener('input',e=>{
   if(search){search.focus();search.setSelectionRange(pos,pos);}
  }
 });
+function gDraft(){return ui.guidedDraft??={};}
+
+function gVal(id, fallback=''){return gDraft()[id]??fallback;}
+
+function gRead(id,fallback=''){const el=document.getElementById(id);return el?(el.type==='checkbox'?Boolean(el.checked):el.value):gVal(id,fallback);}
+
+function gOptions(values,selected){return values.map(v=>{const [id,label]=Array.isArray(v)?v:[v,v];return `<option value="${txt(id)}" ${String(selected)===String(id)?'selected':''}>${txt(label)}</option>`;}).join('');}
+
+function gSelect(id,label,values,def=''){return `<div class="field"><label for="${id}">${txt(label)}</label><select id="${id}">${gOptions(values,gVal(id,def))}</select></div>`;}
+
+function gText(id,label,def='',rows=3){return `<div class="field"><label for="${id}">${txt(label)}</label><textarea id="${id}" rows="${rows}" maxlength="1000">${txt(gVal(id,def))}</textarea></div>`;}
+
+function gInput(id,label,def='',type='text'){return `<div class="field"><label for="${id}">${txt(label)}</label><input id="${id}" type="${type}" value="${txt(gVal(id,def))}" /></div>`;}
+
+function gCheck(id,label,def=false){return `<label class="g-check"><input type="checkbox" id="${id}" ${gVal(id,def)?'checked':''}/> <span>${txt(label)}</span></label>`;}
+
+function gButton(label,action,attrs='',secondary=false,disabled=false){return `<button class="${secondary?'secondary-btn':'primary-btn'} wide g-action" type="button" data-action="${action}" ${attrs} ${disabled?'disabled':''}>${txt(label)} ${secondary?'':icon('arrow',17)}</button>`;}
+
+function gCard(title,description,page,glyph='clipboard',attrs=''){return `<button class="g-launch" type="button" data-action="nav" data-page="${page}" ${attrs}><span class="g-launch-icon">${icon(glyph,29)}</span><strong>${txt(title)}</strong><span>${txt(description)}</span><span class="g-launch-arrow">${icon('arrow',20)}</span></button>`;}
+
+function gBack(page,label){return `<button class="breadcrumb g-back" data-action="nav" data-page="${page}" type="button">← ${txt(label)}</button>`;}
+
+function gHead(title,sub='',back=''){return `${back}<div class="page-header g-heading"><h1>${txt(title)}</h1>${sub?`<p>${txt(sub)}</p>`:''}</div>`;}
+
+function gStage(r){return concernStage(demo,r);}
+
+function gLabel(stage){return ({local:'Saved locally — not yet received',review:'Needs review',reviewed:'Reviewed — choose next action',resolve:'In progress',close:'Ready for closure',closed:'Closed'})[stage]||'Unknown';}
+
+function gName(r){return findProduct(demo,r.productId)?.name||r.productName||'Unidentified chemical';}
+
+function gCase(){return demo.reports.find(r=>r.id===ui.reportId);}
+
+function gCan(action,r){return Boolean(r&&casePermissions(demo,action,r.siteId,r.area));}
+
+function gTeamAccess(){return demo.role==='admin'||SITES.some(s=>s.areas.some(a=>['view','review','investigate'].some(p=>casePermissions(demo,p,s.id,a))));}
+
+function gAdmin(){return demo.role==='admin';}
+
+function gUrgent(){return `<p class="g-warning">${icon('alert',17)} Immediate or uncertain safety hazards: contact supervision or Safety directly and follow site procedures. Do not rely solely on this demo.</p>`;}
+
+function gStageBar(r){
+ const stage=gStage(r),active=({local:0,review:1,reviewed:1,resolve:2,close:3,closed:4})[stage]??0;
+ return `<div class="g-steps" aria-label="Concern progress">${['Report','Review','Resolve','Close'].map((s,i)=>`<span class="${i<active?'done':i===active?'active':''}">${i<active?'✓ ':''}${s}</span>`).join('')}</div>`;
+}
+
+function gCaseHeader(r,title){return `${gHead(title||gName(r),`${r.id} · ${siteName(r.siteId)} · ${r.area}`,gBack('concern-list','Concern list'))}${gStageBar(r)}<div class="g-status"><strong>${txt(gLabel(gStage(r)))}</strong></div>`;}
+
+function gHome(){
+ const role=DEMO_PEOPLE.find(p=>p.id===demo.role)?.name||'Demo Field User';
+ return `${gHead('SkyFire SDS',`${role} · ${siteName(ui.siteId)}`)}<div class="mobile-site-picker"><label for="mobile-site-switch">Fictional mine site</label><select id="mobile-site-switch">${gOptions(SITES.map(s=>[s.id,s.name]),ui.siteId)}</select></div>
+ <div class="g-launches">${gCard('SDS Library','Find chemical safety information.','library','book')}
+ ${gCard('Chemical Concerns','Report and track chemical concerns.','concerns','clipboard')}
+ ${gAdmin()?gCard('Chemical Management','Manage chemical records, documents and revisions.','management','layers'):''}</div>
+ ${gAdmin()?`<div class="g-secondary">${gCard('Settings','Users, permissions and demo configuration.','settings','users')}</div>`:''}
+ <p class="field-caption">Fictional demo only. Reports and changes reset on refresh; no real SDSs or notifications.</p>`;
+}
+
+function gConcerns(){
+ const rs=demo.reports.filter(r=>r.siteId===ui.siteId&&canSeeConcern(demo,r));
+ const n=(st)=>rs.filter(r=>st.includes(gStage(r))).length;
+ return `${gHead('Chemical Concerns',siteName(ui.siteId),gBack('home','Home'))}<div class="g-launches">
+ ${gCard('Report a Concern','Submit a new chemical concern.','concern-types','flag')}
+ ${gCard('My Reports','Track concerns submitted in this fictional role.','concern-list','history','data-filter="mine"')}
+ ${gTeamAccess()?gCard('Assigned to Me','Investigations requiring my attention.','concern-list','users','data-filter="assigned"'):''}
+ ${gAdmin()||rs.some(r=>gCan('review',r))?gCard('Needs Review',`${n(['review','reviewed'])} concerns to assess or assign.`,'concern-list','clipboard','data-filter="review"'):''}
+ ${gTeamAccess()?gCard(gAdmin()?'In Progress':'Department Concerns',`${n(gAdmin()?['resolve']:['review','reviewed','resolve','close'])} active concerns within your access.`,'concern-list','clock','data-filter="progress"'):''}
+ ${gAdmin()||rs.some(r=>gCan('close',r))?gCard('Ready for Closure',`${n(['close'])} awaiting verification.`,'concern-list','check','data-filter="ready"'):''}
+ ${gTeamAccess()?gCard('Closed','Completed concerns and retained history.','concern-list','history','data-filter="closed"'):''}</div>`;
+}
+
+function gList(){
+ const filter=ui.guidedFilter||'mine';const title=({mine:'My Reports',assigned:'Assigned to Me',review:'Needs Review',progress:gAdmin()?'In Progress':'Department Concerns',ready:'Ready for Closure',closed:'Closed Concerns'})[filter]||'Chemical Concerns';
+ let rs=demo.reports.filter(r=>r.siteId===ui.siteId&&(filter==='mine'?canSeeConcern(demo,r,'mine'):canSeeConcern(demo,r)));
+ rs=rs.filter(r=>{const s=gStage(r);return filter==='mine'||(filter==='assigned'&&r.caseFlow?.owner===demo.role&&s==='resolve')||(filter==='review'&&['review','reviewed'].includes(s))||(filter==='progress'&&(gAdmin()?s==='resolve':['review','reviewed','resolve','close'].includes(s)))||(filter==='ready'&&s==='close')||(filter==='closed'&&s==='closed');});
+ return `${gHead(title,`${rs.length} fictional concern${rs.length===1?'':'s'}`,gBack('concerns','Chemical Concerns'))}<div class="g-launches">${rs.map(r=>`<button class="g-case-row" data-action="g-open" data-id="${txt(r.id)}" type="button"><strong>${txt(gName(r))}</strong><span>${txt(r.id)} · ${txt(r.area)}</span><span class="g-case-status">${txt(gLabel(gStage(r)))}</span>${r.caseFlow?.owner?`<small>Responsible: ${txt(concernOwner(demo,r))}</small>`:''}<span class="g-launch-arrow">${icon('arrow',19)}</span></button>`).join('')||'<p class="empty">No matching concerns.</p>'}</div>`;
+}
+
+function gTypes(){
+ return `${gHead('Report a Concern','What would you like to report?',gBack('concerns','Chemical Concerns'))}<div class="g-launches">${CONCERN_TYPES.map((t,i)=>`<button class="g-launch" data-action="g-category" data-id="${txt(t)}" type="button"><span class="g-launch-icon">${icon(['layers','file','flag','info'][i],27)}</span><strong>${txt(t)}</strong><span>${['A chemical I cannot find in the library.','A missing or potentially incorrect document.','Use, location or status needs review.','Something else that needs attention.'][i]}</span><span class="g-launch-arrow">${icon('arrow',18)}</span></button>`).join('')}</div>${gUrgent()}`;
+}
+
+function gReport(){
+ const category=gVal('g-category',ui.guidedCategory||CONCERN_TYPES[2]);
+ const p=findProduct(demo,gVal('g-product',ui.guidedProduct||''));
+ const site=SITES.find(s=>s.id===ui.siteId);
+ return `${gHead('Report a Concern',siteName(ui.siteId),gBack(ui.guidedProduct?'detail':'concern-types','Back'))}<div class="form-card g-form">
+ ${gSelect('g-category','Concern type',CONCERN_TYPES,category)}
+ ${gSelect('g-product','Chemical (if known)',[['','New or unidentified chemical'],...demo.products.map(p=>[p.id,p.name])],ui.guidedProduct||'')}
+ ${!p?gInput('g-product-name','Name on label, if known'):''}
+ ${gSelect('g-area','Work area',[...site.areas,'Other','Unknown area'],p?.assignments.find(a=>a.siteId===ui.siteId)?.area||'Unknown area')}
+ ${gSelect('g-reported-use','Is it being used?',[['unknown','Unknown'],['in-use','Observed in use'],['stored','Present / stored; use not established']],'unknown')}
+ ${gSelect('g-media',category===CONCERN_TYPES[0]?'Photo or video evidence (demo)':'Supporting evidence (optional demo)',[['none','No attachment selected'],['attached','Simulate attached photo or video'],['unavailable','Unable to provide photo or video']],'none')}
+ ${gText('g-notes','Additional information (optional)','',2)}
+ ${gInput('g-reporter','Reported by',demo.sessionMode==='personal'?DEMO_PEOPLE.find(x=>x.id===demo.role).name:'')}
+ <p class="field-caption">Account/session: ${txt(demo.sessionAccount)}. Enter a fictional reporter name. Identity is self-reported. No actual media is uploaded.</p>
+ ${gUrgent()}${gButton(demo.connection==='online'?'Submit Concern (demo)':'Save local draft','g-submit')}
+ </div>`;
+}
+
+function gReceipt(){
+ const r=gCase();if(!r)return gHome();const local=gStage(r)==='local';
+ return `${gHead(local?'Saved locally — not yet received':'Report Received (simulated)',r.id)}<section class="surface-card g-receipt"><span class="g-receipt-icon">${icon(local?'clock':'check',42)}</span><h2>${local?'No administrator has received this.':'Your fictional concern is in the demo queue.'}</h2><p>${local?'Reconnect in this open demo to simulate delivery.':'An authorized reviewer would assess it. Track progress in My Reports.'}</p>${gButton('View My Report','g-open',`data-id="${txt(r.id)}"`)}${gButton('Return Home','nav','data-page="home"',true)}</section>`;
+}
+
+function gCaseDetail(){
+ const r=gCase();if(!r||!canSeeConcern(demo,r)&&!canSeeConcern(demo,r,'mine'))return noAccess('Concern unavailable','This fictional role cannot view the concern.');
+ const stage=gStage(r),f=r.caseFlow||{},team=canSeeConcern(demo,r),mine=canSeeConcern(demo,r,'mine');
+ const next=stage==='local'?'Reconnect to simulate receipt.':stage==='review'?'Authorized reviewer assesses the concern.':stage==='reviewed'?'Resolve directly or assign necessary work.':stage==='resolve'?'Responsible person records findings and required actions.':stage==='close'?'Authorized reviewer verifies findings and outstanding actions.':'The verified record is retained.';
+ let actions='';
+ if(stage==='review'&&gCan('review',r))actions=gButton('Begin Safety Review','nav','data-page="concern-review"');
+ if(stage==='reviewed'&&gCan('assign',r))actions=gButton('Resolve Myself','g-self')+gButton('Assign Follow-up','nav','data-page="concern-assign"',true);
+ if(stage==='resolve'){
+   if(f.owner===demo.role&&gCan('investigate',r))actions+=gButton('Record Investigation Findings','nav','data-page="concern-findings"');
+   if(gCan('assign',r))actions+=gButton('Reassign Follow-up','nav','data-page="concern-assign"',true);
+ }
+ if(stage==='close'&&gCan('close',r))actions=gButton('Verify Resolution','nav','data-page="concern-close"');
+ if(stage==='closed'&&gCan('close',r))actions=gButton('Reopen Concern','nav','data-page="concern-reopen"',true);
+ return `${gCaseHeader(r)}<section class="surface-card g-focus">
+ <h2>What was reported?</h2><p>${txt(r.type)}</p><p>${txt(r.notes||'No additional information.')}</p>
+ <h2>What happens next?</h2><p>${txt(next)}</p>${f.owner?`<h2>Responsible person</h2><p>${txt(concernOwner(demo,r))}</p>`:''}
+ ${f.description&&team?`<h2>Required work</h2><p>${txt(f.description)}</p>${f.due?`<p>Due: ${txt(f.due)}</p>`:''}`:''}
+ ${f.returnReason&&team&&stage==='resolve'?`<p class="g-warning">Returned for follow-up: ${txt(f.returnReason)}</p>`:''}
+ <h2>When is this complete?</h2><p>${stage==='closed'?'Findings and necessary actions were verified in this fictional case.':'When the required work is complete, evidence is sufficient, and authorized verification is recorded.'}</p>
+ ${actions||'<p class="field-caption">No action is required or permitted for the current demo role.</p>'}
+ </section>${team?`<details class="surface-card g-history"><summary>Report details and activity history</summary><p>Reporter: ${txt(r.reporter)} · Session: ${txt(r.account)} · Self-reported</p><p>Reported evidence: ${txt(r.media||'none')}</p><p>${txt(labelForAuthorization(authorizationAt(findProduct(demo,r.productId),r.siteId)))}</p>${r.triage?`<p>Initial safety review: ${txt(r.triage.useState)} · ${txt(r.triage.note)}</p>`:''}${f.actionId?`<p>Linked follow-up: ${txt(f.actionId)}</p>`:''}<ul>${r.audit.map(a=>`<li>${txt(a)}</li>`).join('')}</ul>${(f.history||[]).map(h=>`<details><summary>${txt(h.event)} · ${txt(h.by||'')}</summary><pre>${txt(JSON.stringify(h,null,2))}</pre></details>`).join('')}</details>`:mine?'<p class="field-caption">My Reports shows your own fictional report and overall progress.</p>':''}`;
+}
+
+function gReview(){
+ const r=gCase();if(!r||!gCan('review',r)||gStage(r)!=='review')return noAccess('Review unavailable','Select a received concern and an authorized role.');
+ return `${gCaseHeader(r,'Initial Safety Review')}<div class="form-card g-form">
+ <p><strong>Worker observation:</strong> ${txt(r.notes||r.type)}<br>Reported by ${txt(r.reporter)} · ${txt(r.account)}</p>
+ ${gSelect('g-review-use','What is known about chemical use?',[['','Select'],['in-use','Currently being used'],['stored','Present or stored; use not established'],['unknown','Unknown — verification needed']],'')}
+ ${gSelect('g-risk','Is immediate safety intervention needed?',[['','Select'],['yes','Yes'],['no','No, based on available information'],['uncertain','Uncertain — prompt assessment needed']],'')}
+ ${gUrgent()}${gText('g-response','Immediate action taken or requested (required for Yes / Uncertain)','',2)}
+ ${gText('g-review-note','Review notes — what needs to be checked or addressed?')}
+ ${gButton('Complete Initial Review','g-review')}</div>`;
+}
+
+function gAssign(){
+ const r=gCase();if(!r||!gCan('assign',r)||!['reviewed','resolve'].includes(gStage(r)))return noAccess('Assignment unavailable','An authorized reviewer must complete triage.');
+ return `${gCaseHeader(r,'Assign Follow-up')}<div class="form-card g-form">${gSelect('g-owner','Assign to',[['','Choose responsible person'],...eligibleCaseOwners(demo,r).map(p=>[p.id,p.name])],r.caseFlow?.owner||'')}${gText('g-work','What needs to be done?',r.caseFlow?.description||r.triage?.note||'')}${gInput('g-due','Due date (optional routine follow-up)',r.caseFlow?.due||'','date')}${gUrgent()}${gButton('Assign Follow-up','g-assign')}</div>`;
+}
+
+function gFindings(){
+ const r=gCase(),f=r?.caseFlow;if(!r||!f||f.stage!=='resolve'||f.owner!==demo.role||!gCan('investigate',r))return noAccess('Findings unavailable','Switch to the authorized assigned person.');
+ return `${gCaseHeader(r,'Record Investigation Findings')}<div class="form-card g-form"><h2>Your assignment</h2><p>${txt(f.description)}</p>${f.returnReason?`<p class="g-warning">${txt(f.returnReason)}</p>`:''}
+ ${gText('g-findings','What did you find?',f.findings?.findings||'')}
+ ${gText('g-actions','What actions did you take? Explain if none were needed.',f.findings?.actions||'')}
+ ${gText('g-evidence','Supporting evidence or controlled record reference (fictional)',f.findings?.evidence||'',2)}
+ ${gSelect('g-observation','Verified observation',[['','Select'],['in-use','Confirmed in use'],['stored','Present or stored; use not established'],['not-found','Not found'],['misidentified','Incorrect product identified'],['not-applicable','Not applicable — document or other concern'],['unknown','Unknown — further field verification needed']],f.findings?.useState||'')}
+ ${gSelect('g-outstanding','Does required follow-up remain?',[['','Select'],['yes','Yes — keep concern open'],['no','No — submit for verification']],'')}
+ ${gButton('Submit Findings','g-findings')}${gButton('Save draft and return','nav','data-page="concern-detail"',true)}<p class="field-caption">Draft values stay in this demo session while viewing the same case. No actual evidence is uploaded.</p></div>`;
+}
+
+function gClose(){
+ const r=gCase(),f=r?.caseFlow;if(!r||!f||f.stage!=='close'||!gCan('close',r))return noAccess('Closure unavailable','An authorized reviewer must verify submitted findings.');
+ return `${gCaseHeader(r,'Verify Resolution')}<section class="surface-card g-focus"><h2>Findings</h2><p>${txt(f.findings.findings)}</p><h2>Actions taken</h2><p>${txt(f.findings.actions)}</p><h2>Evidence</h2><p>${txt(f.findings.evidence)}</p><p>Verified observation: ${txt(f.findings.useState)} · Completed by ${txt(concernOwner(demo,r))}</p></section>
+ <div class="form-card g-form">${gCheck('g-check-1','Findings are sufficient')}${gCheck('g-check-2','Necessary actions are complete')}${gCheck('g-check-3','No outstanding required safety follow-up remains')}${gText('g-close-notes','Closure notes (optional)','',2)}${gButton('Close Concern','g-close')}${gButton('Return for Follow-up','nav','data-page="concern-return"',true)}<p class="field-caption">Closure does not authorize chemical use. Model checks also reject unresolved required work.</p></div>`;
+}
+
+function gReason(reopen){
+ const r=gCase();if(!r||!gCan('close',r))return noAccess('Action unavailable','Authorized reviewer required.');
+ return `${gCaseHeader(r,reopen?'Reopen Concern':'Return for Follow-up')}<div class="form-card g-form">${gText('g-reason',reopen?'Why is this being reopened?':'What further work is required?')}${gButton(reopen?'Reopen Concern':'Return for Follow-up',reopen?'g-reopen':'g-return')}</div>`;
+}
+
+function gClosed(){
+ const r=gCase();if(!r||gStage(r)!=='closed')return gCaseDetail();
+ return `${gHead('Concern Closed',r.id)}<section class="surface-card g-receipt"><span class="g-receipt-icon">${icon('check',48)}</span><h2>The concern has been reviewed, addressed and verified.</h2>${gStageBar(r)}<p>Closure and history are retained in this fictional session. Chemical-use authorization is unchanged. No actual notification was sent.</p>${gButton('Return to Chemical Concerns','nav','data-page="concerns"')}${gButton('View Completed Record','g-open',`data-id="${txt(r.id)}"`,true)}</section>`;
+}
+
+function gManagement(){
+ if(!gAdmin())return noAccess('Chemical Management','Full document and inventory controls require the demo Admin role.');
+ return `${gHead('Chemical Management',siteName(ui.siteId),gBack('home','Home'))}<div class="g-launches">${gCard('Chemical Inventory','View fictional records, locations and use status.','inventory','layers')}${gCard('SDS Documents','Review and publish a fictional revision.','documents','file')}${gCard('Management Review','Review simulated revision distribution.','distribution','clipboard')}${gCard('Labels & Binders','Binder update tracking and future print tools.','labels','book')}</div>`;
+}
+
+function gInventory(){
+ if(!gAdmin())return noAccess('Chemical Inventory','Admin role required.');
+ return `${gHead('Chemical Inventory','Fictional records; inventory editing is not implemented.',gBack('management','Chemical Management'))}<div class="g-launches">${demo.products.map(p=>`<button class="g-case-row" data-action="product" data-id="${txt(p.id)}"><strong>${txt(p.name)}</strong><span>${txt(p.manufacturer)}</span><span>${txt(labelForAuthorization(authorizationAt(p,ui.siteId)))}</span></button>`).join('')}</div>`;
+}
+
+function gLabels(){
+ if(!gAdmin())return noAccess('Labels & Binders','Admin role required.');
+ return `${gHead('Labels & Binders','Printing actual labels, SDSs and binder packages is not implemented.',gBack('management','Chemical Management'))}<div class="g-launches">${gCard('Binder Update Tracking','View fictional binder update tasks.','distribution','book')}</div>`;
+}
+
+function gSettings(){
+ if(!gAdmin())return noAccess('Settings','Demo Admin role required.');
+ return `${gHead('Settings','Fictional admin controls',gBack('home','Home'))}<div class="g-launches">${gCard('Users & Permissions','Grant or revoke temporary concern-workflow coverage.','coverage','users')}</div><section class="surface-card g-focus"><h2>Demo session</h2>${gSelect('g-session','Reporting session',[['shared','Shared shop tablet'],['personal','Individual fictional session']],demo.sessionMode)}${gButton('Apply Session Type','g-session-save')}${gButton('Reset Fictional Demo','reset','',true)}<p class="field-caption">All data is volatile; there are no actual accounts.</p></section>`;
+}
+
+function gCoverage(){
+ if(!gAdmin())return noAccess('Users & Permissions','Demo Admin role required.');
+ const site=SITES.find(s=>s.id===gVal('g-grant-site',ui.siteId))||SITES[0];
+ const preset=gVal('g-preset','supervisor');
+ const perms=[['view','View scoped concerns'],['investigate','Investigate and submit findings'],['review','Record safety review'],['assign','Assign follow-up'],['close','Verify, close or reopen']];
+ const grants=(demo.coverage||[]);
+ return `${gHead('Users & Permissions','Temporary workflow coverage (simulated)',gBack('settings','Settings'))}<section class="surface-card g-focus"><h2>Grant Coverage</h2>${gSelect('g-person','Employee',[['field','Demo Field User'],['supervisor','Demo Supervisor']],'field')}${gSelect('g-preset','Coverage preset',[['supervisor','Supervisor'],['admin','Administrator (concern workflow)']],'supervisor')}${gSelect('g-grant-site','Site',SITES.map(s=>[s.id,s.name]),site.id)}${gSelect('g-grant-area','Area',[['','All authorized areas'],...site.areas.map(a=>[a,a])],'')}${gSelect('g-duration','Duration',[['8','One shift (8 hours in demo)'],['24','One day'],['168','One week'],['custom','Custom expiration']],'24')}${gVal('g-duration','24')==='custom'?gInput('g-expiry','Expiration date and time','','datetime-local'):''}${gText('g-grant-reason','Reason for temporary coverage','',2)}<h2>Included permissions</h2>${perms.map(([id,label])=>gCheck('g-perm-'+id,label,preset==='admin'||['view','investigate'].includes(id))).join('')}${gButton('Grant Temporary Coverage','g-grant')}<p class="field-caption">Grants expire automatically; no self-elevation. Document publishing and production IAM are not delegated in this bounded demo.</p></section><section class="surface-card g-focus"><h2>Current and past grants</h2>${grants.length?grants.map(g=>`<div class="g-grant"><strong>${txt(g.id)} · ${txt(DEMO_PEOPLE.find(p=>p.id===g.person)?.name)}</strong><p>${txt(siteName(g.siteId))} · ${txt(g.area||'All areas')} · ${txt(g.revokedAt?'Revoked':g.expiresAt<=Date.now()?'Expired':'Active')}</p><p>${txt(g.permissions.join(', '))}</p><p>Expires: ${txt(new Date(g.expiresAt).toLocaleString())}</p><p>${txt(g.reason)}</p>${!g.revokedAt?gButton('Revoke Coverage','g-revoke',`data-id="${txt(g.id)}"`,true):''}</div>`).join(''):'<p>No temporary grants.</p>'}</section>`;
+}
+
+function gView(){
+ const v={home:gHome,concerns:gConcerns,'concern-list':gList,'concern-types':gTypes,'concern-report':gReport,'concern-receipt':gReceipt,'concern-detail':gCaseDetail,'concern-review':gReview,'concern-assign':gAssign,'concern-findings':gFindings,'concern-close':gClose,'concern-return':()=>gReason(false),'concern-reopen':()=>gReason(true),'concern-closed':gClosed,management:gManagement,inventory:gInventory,labels:gLabels,settings:gSettings,coverage:gCoverage};
+ return v[ui.page]?.();
+}
+
+function gNavigate(page,element){
+ const preserve=['concern-detail','concern-findings','concern-close','concern-return','concern-reopen','concern-review','concern-assign'];
+ if(!preserve.includes(page)&&page!=='concern-report'&&page!=='coverage')ui.guidedDraft={};
+ if(page==='concern-list'&&element.dataset.filter)ui.guidedFilter=element.dataset.filter;
+ ui.page=page;ui.toast='';
+}
+
+function gAct(action,element){
+ const r=gCase();const id=element.dataset.id;
+ const value=(k,d='')=>gRead('g-'+k,d);
+ const finish=(state,page='concern-detail')=>{demo=state;ui.guidedDraft={};ui.page=page;ui.toast='Recorded in fictional demo only.';};
+ switch(action){
+ case 'g-open':if(ui.reportId!==id)ui.guidedDraft={};ui.reportId=id;ui.page='concern-detail';break;
+ case 'g-category':ui.guidedDraft={};ui.guidedCategory=id;ui.guidedProduct='';ui.page='concern-report';break;
+ case 'g-submit':{const result=submitConcern(demo,{category:value('category',ui.guidedCategory),productId:value('product'),productName:value('product-name'),siteId:ui.siteId,area:value('area'),reporter:value('reporter'),notes:value('notes'),reportedUse:value('reported-use','unknown'),media:value('media','none')});demo=result.state;ui.reportId=result.report.id;ui.guidedDraft={};ui.guidedFilter='mine';ui.page='concern-receipt';break;}
+ case 'g-review':finish(reviewConcern(demo,r.id,{useState:value('review-use'),risk:value('risk'),response:value('response'),note:value('review-note')}));break;
+ case 'g-self':finish(assignConcern(demo,r.id,{self:true,description:r.triage?.note||'Resolve reported concern.'}),'concern-findings');break;
+ case 'g-assign':finish(assignConcern(demo,r.id,{owner:value('owner'),description:value('work'),due:value('due')}));break;
+ case 'g-findings':finish(submitConcernFindings(demo,r.id,{findings:value('findings'),actions:value('actions'),evidence:value('evidence'),useState:value('observation'),outstanding:value('outstanding')}));break;
+ case 'g-close':finish(closeConcern(demo,r.id,{checks:[value('check-1',false),value('check-2',false),value('check-3',false)],notes:value('close-notes')}),'concern-closed');break;
+ case 'g-return':finish(returnConcern(demo,r.id,value('reason')));break;
+ case 'g-reopen':finish(reopenConcern(demo,r.id,value('reason')));break;
+ case 'g-grant':{const duration=value('duration','24');const expiresAt=duration==='custom'?new Date(value('expiry')).getTime():Date.now()+Number(duration)*3600000;finish(grantCaseCoverage(demo,{person:value('person','field'),siteId:value('grant-site',ui.siteId),area:value('grant-area'),permissions:['view','investigate','review','assign','close'].filter(p=>value('perm-'+p,false)),expiresAt,reason:value('grant-reason')}),'coverage');break;}
+ case 'g-revoke':finish(revokeCaseCoverage(demo,id),'coverage');break;
+ case 'g-session-save':demo.sessionMode=value('session','shared');demo.sessionAccount=demo.sessionMode==='shared'?'Shared Shop Tablet':'Individual Demo Account';ui.guidedDraft={};ui.toast='Demo session changed.';break;
+ default:return false;
+ }
+ return true;
+}
+
+function gCapture(el){if(!el.id?.startsWith('g-'))return false;gDraft()[el.id]=el.type==='checkbox'?Boolean(el.checked):el.value;if(el.id==='g-preset')for(const p of ['view','investigate','review','assign','close'])delete gDraft()['g-perm-'+p];if(el.id==='g-grant-site')delete gDraft()['g-grant-area'];return true;}
+
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modalVersion){ui.modalVersion=null;render();}});
 render();
