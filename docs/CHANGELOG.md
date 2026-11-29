@@ -1,3 +1,9 @@
+## 2026-11-29 — D-069: guided workflow promoted to installed SDS demo
+
+- Following the owner's positive initial iPhone review and explicit request to update the actual app, promoted the tested guided app/model/styles to the existing GitHub Pages root on `preview/v0.1-home-screen`. Root commit `3d0853203153222fcc5f4c8ae811ea3e6e6e62c5`; [Pages deployment 46242304370](https://github.com/SkyFireEHSMining-dev/skyfire-sds/actions/runs/46242304370) succeeded.
+- Preserved the original root manifest identity, Home Screen name SDS, icon and start URL. Adapted the root HTML and service worker for version-matched assets, root-specific cache namespace and independent preview scope. The preview is unchanged. Previous root preserved on `rollback/v0.1-before-guided-root`.
+- Guided application source previously passed 30/30 automated tests; root shell adaptation was checked statically and Pages deployment succeeded, but installed iPhone refresh/cache behavior and independent end-to-end workflow acceptance remain pending. Issues #3/#4 stay open. This is a fictional demo release only, not operational authorization or main source merge.
+
 ## 2026-11-28 — D-068: connected guided workflow prototype implemented and deployed
 
 - Implemented owner-approved mobile-first home/workspace navigation, connected Report → Review → Resolve → Close lifecycle with return/reopen and required-action guards, and simulated role/scoped/time-limited permissions in actual application source on `prototype/v0.1-ux-redesign`.
