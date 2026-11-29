@@ -72,7 +72,7 @@ test('role-specific navigation, focused report triage and separate use authoriza
     assert.match(root.innerHTML,/A-001/);
     assert.match(root.innerHTML,/Owner: Demo Supervisor/);
     click('nav',{page:'settings'});
-    assert.match(root.innerHTML,/Users & Permissions/);
+    assert.match(root.innerHTML,/Users &amp; Permissions/);
     assert.doesNotMatch(root.innerHTML,/R-001 · MX-42 Cleaner/);
 
     change('role-switch','field');
