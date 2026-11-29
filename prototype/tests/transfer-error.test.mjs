@@ -15,7 +15,7 @@ test('app and model share a cache-busted release rather than stale unversioned m
   assert.match(appSource, /from '\.\/model\.mjs\?v=skyfire-guided-v1'/);
   assert.match(sw, /'\.\/app\.mjs\?v=skyfire-guided-v1'/);
   assert.match(sw, /'\.\/model\.mjs\?v=skyfire-guided-v1'/);
-  assert.match(sw, /v0\.1-closeout-3/);
+  assert.match(sw, /v0\.1-guided-1/);
   assert.match(sw, /Code modules use network-first online/);
   assert.doesNotMatch(modelSource, /Select an eligible report and outcome\./,
     'stale model returns an obsolete outcome error for new transfer workflow');
