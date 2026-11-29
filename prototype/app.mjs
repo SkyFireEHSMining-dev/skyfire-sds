@@ -9,7 +9,7 @@ let demo = createDemoState();
 let ui = {
   page: 'library', productId: 'chem-001', siteId: 'cinder', query: '', history: false,
   modalVersion: null, reportId: 'R-001', adminProductId: 'chem-001',
-  fixtureChecked: false, classification: 'uncertain', toast: '', queueFilter: 'review',
+  fixtureChecked: false, classification: 'uncertain', toast: '', queueFilter: 'review', closureMode: 'pending',
 };
 const root = document.getElementById('app');
 const TOAST_AUTO_DISMISS_MS = 6000;
@@ -183,6 +183,7 @@ function queueBucket(report) {
   return report.triage ? 'progress' : 'review';
 }
 function queueBucketLabel(report) {
+  if (report.status === 'resolved' && report.closure?.linkedActionId) return 'Report closed · safety action OPEN';
   return ({ review:'Needs review', progress:'In progress', closed:'Closed (demo)' })[queueBucket(report)];
 }
 function scopedQueueReports() {
@@ -196,6 +197,16 @@ function chosenQueueReport() {
 function queueView() {
   if (!canPerform(demo, 'view-queue')) return noAccess('Reports inbox', 'Choose Supervisor or Admin in role preview to see fictional reports.');
   const reports = scopedQueueReports();
+  const openActions = (demo.safetyActions || []).filter(item => item.status === 'open' &&
+    (demo.role === 'admin' || item.siteId === 'cinder'));
+  const actionNotice = openActions.length ? `<section class="ux-panel ux-safety-followups" aria-label="Outstanding safety follow-ups">
+    <div class="ux-panel-heading"><h2>Open safety follow-ups</h2><span>${openActions.length} open</span></div>
+    ${openActions.map(item => `<div class="ux-action-line"><div>
+      <strong>${txt(item.id)} · From ${txt(item.reportId)}</strong>
+      <p>${txt(item.description)}</p><small>Owner: ${txt(item.owner)} · ${txt(siteName(item.siteId))}</small>
+    </div><span class="ux-status review">OPEN</span></div>`).join('')}
+    <p>These safety actions remain OPEN even when a linked report was administratively closed (demo).</p>
+  </section>` : '';
   const active = ui.queueFilter || 'review';
   const counts = {
     review: reports.filter(r => queueBucket(r) === 'review').length,
@@ -220,6 +231,7 @@ function queueView() {
   return `<div class="ux-queue">
     <div class="page-header ux-page-header"><div class="eyebrow">ADMIN / REPORTS</div>
       <h1>Reports inbox</h1><p>See what needs attention. Open a report to review the facts, then take action.</p></div>
+     ${actionNotice}
     <div class="ux-filter-list" role="group" aria-label="Filter reports by status">${tabs}</div>
     <div class="ux-inbox-grid">
       <section class="ux-panel ux-inbox-panel" aria-label="Reports in selected category">
@@ -246,6 +258,7 @@ function queueDetailView() {
   const p = findProduct(demo,r.productId);
   const authorization = labelForAuthorization(authorizationAt(p,r.siteId));
   const state = queueBucket(r);
+  const openFollowUp = (demo.safetyActions || []).find(x => x.reportId === r.id && x.status === 'open');
   return `<div class="ux-queue ux-compact-flow">
     <button type="button" class="breadcrumb" data-action="nav" data-page="queue">← Reports inbox</button>
     <div class="ux-step-line"><span>01 Inbox</span><strong>02 Report</strong><span>03 Triage</span></div>
@@ -258,6 +271,11 @@ function queueDetailView() {
       <strong>${txt(authorization)}</strong>
       <p>Verifying a manufacturer document or reviewing this report does not authorize chemical use.</p>
     </section>
+    ${openFollowUp ? `<section class="ux-panel ux-safety-followups">
+      <div class="ux-panel-heading"><h2>Safety follow-up still OPEN</h2><span>${txt(openFollowUp.id)}</span></div>
+      <p><strong>Owner: ${txt(openFollowUp.owner)}</strong> · ${txt(openFollowUp.description)}</p>
+      <p>Closing the original report did not complete this safety action or approve chemical use.</p>
+    </section>` : ''}
     <section class="ux-panel ux-summary-panel">
       <div class="ux-panel-heading"><h2>What was reported?</h2><span>${txt(r.type)}</span></div>
       <p class="ux-observation">${txt(r.notes||'No additional details provided.')}</p>
@@ -268,7 +286,7 @@ function queueDetailView() {
     </section>
     <section class="ux-panel ux-next-panel">
       <div class="ux-panel-heading"><h2>Next action</h2><span>${state==='closed'?'Completed (demo)':r.triage?'Continue review':'Step 3 of 3'}</span></div>
-      ${state==='closed'?'<p>This fictional report has been closed. Its audit history remains available below.</p>':
+      ${state==='closed'?(openFollowUp?'<p>The original report was closed by transfer, but the linked safety action remains OPEN and accountable.</p>':'<p>Field verification was documented in this demo. Report history is available below.</p>'):
         `<p>${r.triage?'Initial triage was recorded. Review disposition or update the follow-up.':'Confirm the situation and document the initial safety triage.'}</p>
         <button type="button" class="primary-btn wide ux-large-action" data-action="open-queue-triage"> ${r.triage?'Continue to disposition':'Review & record triage'} ${icon('arrow',17)}</button>
         ${canPerform(demo,'acknowledge',r.siteId)?
@@ -299,7 +317,7 @@ function queueTriageView() {
       <p>Report observations and use authorization are separate. Field communication is still required for urgent hazards.</p>
     </section>
     <section class="ux-panel ux-triage-card">
-      <div class="ux-panel-heading"><h2>Document field verification</h2><span>Demo only</span></div>
+      <div class="ux-panel-heading"><h2>Verify reported chemical use</h2><span>Demo only</span></div>
       <div class="field"><label for="triage-use">What is known about chemical use?</label>
         <select id="triage-use" ${done?'disabled':''}>
           <option value="unknown" ${r.triage?.useState==='unknown'?'selected':''}>Unknown — field verification needed</option>
@@ -312,13 +330,43 @@ function queueTriageView() {
       ${!canTriage&&!done?'<p class="help-warning">This role does not have permission to change the triage record.</p>':''}
     </section>
     ${r.triage?`<section class="ux-panel ux-disposition-card">
-      <div class="ux-panel-heading"><h2>Disposition</h2><span>${done?'Closed':'After triage'}</span></div>
-      <p>Closing this report does not approve the chemical for use.</p>
-      ${!done?`<div class="field"><label for="close-outcome">Review outcome</label>
-        <select id="close-outcome"><option value="confirmed">Confirmed in use (authorization remains separate)</option>
-          <option value="not-found">Not found</option><option value="misidentified">Incorrect chemical identified</option></select></div>
-        <button class="secondary-btn wide" type="button" data-action="resolve-report" data-id="${txt(r.id)}" ${canResolve?'':'disabled'}>Resolve demo report</button>`:
-        '<p class="ux-footnote">Resolved in demo. Check report history for its audit trail.</p>'}
+      <div class="ux-panel-heading"><h2>Disposition</h2><span>${done?'Recorded':'After triage'}</span></div>
+      <p>Report closure does not authorize chemical use. Triage alone is not evidence that field verification is complete.</p>
+      ${!done?`<div class="field"><label for="closure-mode">How will this concern be handled?</label>
+        <select id="closure-mode">
+          <option value="pending" ${(ui.closureMode||'pending')==='pending'?'selected':''}>Outstanding — keep In Progress</option>
+          <option value="verified" ${ui.closureMode==='verified'?'selected':''}>Field verification completed (demo)</option>
+          <option value="transferred" ${ui.closureMode==='transferred'?'selected':''}>Transfer to a tracked OPEN safety action</option>
+        </select></div>
+        ${ui.closureMode==='verified'?`<div class="ux-closure-fields">
+          ${r.triage.useState==='unknown'?'<p class="ux-closure-warning">Field verification is still recorded as Unknown. Update triage to the verified use status before closing.</p>':''}
+          <div class="field"><label for="close-outcome">Verified review outcome</label>
+            <select id="close-outcome"><option value="">Select an outcome — no default</option>
+              <option value="confirmed">Confirmed in use (authorization remains separate)</option>
+              <option value="not-found">Not found after field check</option>
+              <option value="misidentified">Different chemical identified</option>
+            </select></div>
+          <div class="field"><label for="closure-evidence">Field verification evidence (required)</label>
+            <textarea id="closure-evidence" rows="3" maxlength="500" placeholder="Describe fictional completed checks and findings"></textarea></div>
+          <button class="secondary-btn wide" type="button" data-action="resolve-report" data-id="${txt(r.id)}"
+            ${canResolve && r.triage.useState!=='unknown'?'':'disabled'}>Close verified demo report</button>
+        </div>`:''}
+        ${ui.closureMode==='transferred'?`<div class="ux-closure-fields">
+          <p class="ux-closure-warning">The linked safety action will remain OPEN and visible in the administrator Inbox.</p>
+          <div class="field"><label for="follow-up-owner">Accountable follow-up owner (required)</label>
+            <input id="follow-up-owner" maxlength="100" placeholder="Fictional supervisor or responsible role" /></div>
+          <div class="field"><label for="follow-up-description">Outstanding safety action (required)</label>
+            <textarea id="follow-up-description" rows="3" maxlength="500" placeholder="Describe field verification still required"></textarea></div>
+          <button class="secondary-btn wide" type="button" data-action="resolve-report" data-id="${txt(r.id)}"
+            ${canResolve?'':'disabled'}>Transfer to OPEN action & close demo report</button>
+        </div>`:''}
+        ${(!ui.closureMode||ui.closureMode==='pending')?
+          '<p class="ux-closure-warning">Field verification remains outstanding. This report stays In Progress.</p>':''}`:
+        `<div class="ux-closure-complete">
+          ${r.closure?.linkedActionId?`<p><strong>Linked open action: ${txt(r.closure.linkedActionId)}</strong>. The safety follow-up is not completed.</p>`:
+            `<p><strong>Field verification recorded (demo).</strong> ${txt(r.closure?.evidence||'')}</p>`}
+          <p>Chemical-use authorization remains separate and is not changed by closeout.</p>
+        </div>`}
       </section>`:
       '<p class="ux-footnote">Disposition becomes available after triage is recorded.</p>'}
     <details class="ux-panel ux-disclosure"><summary>Audit history</summary>
@@ -437,17 +485,28 @@ function act(action,element) {
     case 'select-report': ui.reportId=id;ui.page='queue-detail';break;
     case 'triage-report': {
       demo=recordTriage(demo,id,document.getElementById('triage-use')?.value,document.getElementById('triage-note')?.value);
-      ui.queueFilter='progress';ui.toast='Triage recorded in this demo session; field response remains outside the app.';break;
+      ui.queueFilter='progress';ui.closureMode='pending';ui.toast='Triage recorded in this demo session; field response remains outside the app.';break;
     }
     case 'ack-report':demo=acknowledgeReport(demo,id);ui.toast='Acknowledgment recorded in demo audit trail.';break;
-    case 'resolve-report':demo=resolveReport(demo,id,document.getElementById('close-outcome')?.value);ui.page='queue-detail';ui.queueFilter='closed';ui.toast='Report resolved in demo. Any use-authorization concern remains separate.';break;
+    case 'resolve-report': {
+      const mode=ui.closureMode||'pending';
+      const outcome=mode==='transferred'?'transferred':document.getElementById('close-outcome')?.value||'';
+      const closure={mode, evidence:document.getElementById('closure-evidence')?.value,
+        owner:document.getElementById('follow-up-owner')?.value,
+        description:document.getElementById('follow-up-description')?.value};
+      demo=resolveReport(demo,id,outcome,closure);
+      ui.closureMode='pending';ui.page='queue-detail';ui.queueFilter='closed';
+      ui.toast=mode==='transferred'?'Demo report transferred to a tracked OPEN safety action. No real notification sent.':
+        'Field verification recorded; demo report closed. Chemical-use authorization unchanged.';
+      break;
+    }
     case 'publish-revision': {
       const res=publishDemoRevision(demo,ui.adminProductId,{fixtureChecked:ui.fixtureChecked,classifiedAs:ui.classification});
       demo=res.state;ui.fixtureChecked=false;ui.toast=`${res.version.label} published in DEMO ONLY. Check Library and Distribution views.`;break;
     }
     case 'sync-device':demo=synchronizeDemoDevice(demo,id||ui.productId,element.dataset.site||ui.siteId);ui.toast='Simulated device cache updated. This does not sync a real device.';break;
     case 'confirm-binder':demo=confirmDemoBinder(demo,id);ui.toast='Simulated binder replacement confirmed. No physical binder was checked.';break;
-    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'library',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review'};}break;
+    case 'reset':if(window.confirm('Reset the fictional demo data and discard in-tab reports?')){demo=createDemoState();ui={page:'library',productId:'chem-001',siteId:'cinder',query:'',history:false,modalVersion:null,reportId:'R-001',adminProductId:'chem-001',fixtureChecked:false,classification:'uncertain',toast:'Fictional demo reset.',queueFilter:'review',closureMode:'pending'};}break;
   }
   render();
   resetScrollOnPageChange(previousPage);
@@ -469,6 +528,7 @@ root.addEventListener('change',e=>{
    case 'session-mode':demo.sessionMode=el.value;demo.sessionAccount=el.value==='shared'?'Shared Shop Tablet':'Jordan Demo Account';break;
    case 'admin-product':ui.adminProductId=el.value;ui.fixtureChecked=false;break;
    case 'classification':ui.classification=el.value;break;
+   case 'closure-mode':ui.closureMode=el.value;break;
    case 'fixture-check':ui.fixtureChecked=el.checked;break;
    case 'grant-triage':demo=setDemoDelegation(demo,el.checked);ui.toast='Simulated Supervisor Cinder Ridge triage permission updated.';break;
    default:return;
