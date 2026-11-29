@@ -147,7 +147,7 @@ export function setConnection(state, connection) {
 export function recordTriage(state, reportId, useState, note) {
   const s = structuredClone(state);
   const report = s.reports.find(r => r.id === reportId);
-  if (!report || report.status === 'local') throw new Error('Report is not in the simulated administrator queue.');
+  if (!report || report.status !== 'received') throw new Error('Only an open received report can be triaged.');
   if (!TRIAGE.includes(useState)) throw new Error('Select a triage use status.');
   if (!canPerform(s, 'triage', report.siteId)) throw new Error('Current demo role has no online triage permission for this site.');
   report.triage = { useState, note: String(note || '').slice(0, 500), by: s.role, at: 'Demo session' };
