@@ -387,3 +387,60 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .ux-safety-followups { padding:15px; }
   .ux-closure-fields { padding:12px; }
 }
+
+
+/* D-058 / D-062: spacious mobile-first workspaces, with meaningful teal. */
+:root{--bg:#f3f6f8;--paper:#fff;--ink:#172331;--ink-2:#415365;--muted:#536577;--safety:#147f7d;--safety-dark:#106967;--navy:#173b42;--navy-2:#244b51;--line:#d6e1e5}
+.brand b{color:#83dad5}
+.primary-btn,.primary-btn.big,.g-action.primary-btn{background:#147f7d;color:white;border-color:#147f7d;min-height:52px}
+.primary-btn:hover{background:#106967}
+.nav-item.is-active{background:#e4f3f1;color:#106967}
+.g-heading{margin-bottom:26px}
+.g-heading h1{font-size:clamp(1.65rem,3.5vw,2.2rem);line-height:1.2}
+.g-heading p{font-size:.94rem}
+.g-launches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px;max-width:1000px;margin-bottom:28px}
+.g-launch,.g-case-row{display:flex;flex-direction:column;align-items:flex-start;gap:13px;width:100%;min-width:0;min-height:180px;text-align:left;color:#172331;background:white;border:1px solid #d6e1e5;border-radius:20px;padding:24px;overflow-wrap:anywhere;box-shadow:0 3px 12px #17233108}
+.g-launch:hover,.g-case-row:hover{border-color:#147f7d;background:#fbfefe}
+.g-launch strong,.g-case-row strong{font-size:1.25rem;font-weight:740;line-height:1.3}
+.g-launch>span:not(.g-launch-icon):not(.g-launch-arrow),.g-case-row>span:not(.g-launch-arrow){color:#536577;font-size:.93rem;line-height:1.4}
+.g-launch-icon,.g-launch-arrow{color:#147f7d}
+.g-launch-arrow{align-self:flex-end;margin-top:auto}
+.g-secondary{max-width:340px;margin-top:16px;margin-bottom:22px}
+.g-secondary .g-launch{min-height:110px;padding:20px}
+.g-case-row{min-height:145px;gap:9px}
+.g-case-row .g-case-status{font-weight:740;color:#106967!important}
+.g-focus,.g-form,.g-history,.g-receipt{max-width:740px;border-radius:18px;padding:24px;margin:0 0 22px;overflow-wrap:anywhere}
+.g-focus h2,.g-form h2{font-size:1.05rem;color:#172331;margin-top:24px;margin-bottom:9px}
+.g-focus h2:first-child,.g-form h2:first-child{margin-top:0}
+.g-focus p,.g-form p{line-height:1.55;margin-bottom:19px}
+.g-form .field{margin:0 0 24px}
+.g-form .field label{display:block;font-weight:700;color:#172331;margin-bottom:9px}
+.g-form input:not([type=checkbox]),.g-form select,.g-form textarea,.g-focus input:not([type=checkbox]),.g-focus select,.g-focus textarea{width:100%;max-width:100%;min-width:0;min-height:50px;font-size:16px}
+.g-form textarea,.g-focus textarea{resize:vertical}
+.g-action{width:100%;min-height:52px;margin-top:15px;white-space:normal}
+.g-back{min-height:44px;margin-bottom:12px;font-weight:650;color:#106967}
+.g-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:740px;margin:0 0 15px}
+.g-steps span{font-weight:650;font-size:.77rem;text-align:center;min-height:40px;padding:12px 2px;border-top:5px solid #cbd5df;color:#536577}
+.g-steps .active{color:#106967;border-color:#147f7d;background:#e4f3f1}
+.g-steps .done{color:#106967;border-color:#147f7d}
+.g-status{font-size:.94rem;color:#106967;margin-bottom:23px}
+.g-warning{padding:14px;background:#fff5de;border-left:4px solid #d99a26;color:#684207;border-radius:9px;font-size:.9rem;line-height:1.5}
+.g-check{display:flex;align-items:flex-start;gap:12px;padding:14px 0;min-height:50px;font-weight:600;line-height:1.4}
+.g-check input{width:23px;height:23px;flex:0 0 auto;accent-color:#147f7d}
+.g-history summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#106967;font-weight:700}
+.g-history pre{white-space:pre-wrap;word-break:break-word;font-size:.82rem}
+.g-history li{margin:7px 0}
+.g-receipt{text-align:center}
+.g-receipt-icon{display:block;color:#147f7d;padding:12px}
+.g-grant{padding:16px 0;border-top:1px solid #d6e1e5}
+.g-home-shell .sidebar .nav-item{display:none}
+.g-home-shell .sidebar .side-title{display:none}
+@media(max-width:760px){
+ .g-launches{display:flex;flex-direction:column;gap:20px}
+ .g-launch{padding:24px;min-height:174px}
+ .g-case-row{padding:22px;min-height:138px}
+ .g-focus,.g-form,.g-history,.g-receipt{padding:20px}
+ .g-home-shell .main-content{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+ .g-workspace-shell .main-content{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ .mobile-nav .nav-item{font-size:.69rem;min-height:56px}
+}
