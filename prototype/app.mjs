@@ -5,7 +5,7 @@ import {
   setDemoDelegation, DEMO_WARNING, SITES, CLASSIFICATIONS,
   DEMO_PEOPLE, CONCERN_TYPES, concernStage, concernOwner, casePermissions, canSeeConcern, eligibleCaseOwners,
   grantCaseCoverage, revokeCaseCoverage, submitConcern, reviewConcern, assignConcern, submitConcernFindings, returnConcern, closeConcern, reopenConcern
-} from './model.mjs?v=skyfire-closeout-v3';
+} from './model.mjs?v=skyfire-guided-v1';
 
 let demo = createDemoState();
 let ui = {
@@ -532,7 +532,7 @@ root.addEventListener('change',e=>{
   switch(el.id){
    case 'role-switch':demo.role=el.value;ui.guidedDraft={};ui.page='home';ui.queueFilter='review';ui.toast='Role preview changed. No authentication occurred.';break;
    case 'mobile-site-switch':
-   case 'site-switch':ui.siteId=el.value;ui.page='library';ui.query='';ui.toast='';break;
+   case 'site-switch':ui.siteId=el.value;ui.page=ui.page==='home'?'home':'library';ui.guidedDraft={};ui.query='';ui.toast='';break;
    case 'session-mode':demo.sessionMode=el.value;demo.sessionAccount=el.value==='shared'?'Shared Shop Tablet':'Jordan Demo Account';break;
    case 'admin-product':ui.adminProductId=el.value;ui.fixtureChecked=false;break;
    case 'classification':ui.classification=el.value;break;
@@ -608,7 +608,7 @@ function gCaseHeader(r,title){return `${gHead(title||gName(r),`${r.id} · ${site
 
 function gHome(){
  const role=DEMO_PEOPLE.find(p=>p.id===demo.role)?.name||'Demo Field User';
- return `${gHead('SkyFire SDS',`${role} · ${siteName(ui.siteId)}`)}
+ return `${gHead('SkyFire SDS',`${role} · ${siteName(ui.siteId)}`)}<div class="mobile-site-picker"><label for="mobile-site-switch">Fictional mine site</label><select id="mobile-site-switch">${gOptions(SITES.map(s=>[s.id,s.name]),ui.siteId)}</select></div>
  <div class="g-launches">${gCard('SDS Library','Find chemical safety information.','library','book')}
  ${gCard('Chemical Concerns','Report and track chemical concerns.','concerns','clipboard')}
  ${gAdmin()?gCard('Chemical Management','Manage chemical records, documents and revisions.','management','layers'):''}</div>
@@ -624,7 +624,7 @@ function gConcerns(){
  ${gCard('My Reports','Track concerns submitted in this fictional role.','concern-list','history','data-filter="mine"')}
  ${gTeamAccess()?gCard('Assigned to Me','Investigations requiring my attention.','concern-list','users','data-filter="assigned"'):''}
  ${gAdmin()||rs.some(r=>gCan('review',r))?gCard('Needs Review',`${n(['review','reviewed'])} concerns to assess or assign.`,'concern-list','clipboard','data-filter="review"'):''}
- ${gTeamAccess()?gCard(gAdmin()?'In Progress':'Department Concerns',`${n(['review','reviewed','resolve','close'])} active concerns within your access.`,'concern-list','clock','data-filter="progress"'):''}
+ ${gTeamAccess()?gCard(gAdmin()?'In Progress':'Department Concerns',`${n(gAdmin()?['resolve']:['review','reviewed','resolve','close'])} active concerns within your access.`,'concern-list','clock','data-filter="progress"'):''}
  ${gAdmin()||rs.some(r=>gCan('close',r))?gCard('Ready for Closure',`${n(['close'])} awaiting verification.`,'concern-list','check','data-filter="ready"'):''}
  ${gTeamAccess()?gCard('Closed','Completed concerns and retained history.','concern-list','history','data-filter="closed"'):''}</div>`;
 }
@@ -632,7 +632,7 @@ function gConcerns(){
 function gList(){
  const filter=ui.guidedFilter||'mine';const title=({mine:'My Reports',assigned:'Assigned to Me',review:'Needs Review',progress:gAdmin()?'In Progress':'Department Concerns',ready:'Ready for Closure',closed:'Closed Concerns'})[filter]||'Chemical Concerns';
  let rs=demo.reports.filter(r=>r.siteId===ui.siteId&&(filter==='mine'?canSeeConcern(demo,r,'mine'):canSeeConcern(demo,r)));
- rs=rs.filter(r=>{const s=gStage(r);return filter==='mine'||(filter==='assigned'&&r.caseFlow?.owner===demo.role&&s==='resolve')||(filter==='review'&&['review','reviewed'].includes(s))||(filter==='progress'&&['review','reviewed','resolve','close'].includes(s))||(filter==='ready'&&s==='close')||(filter==='closed'&&s==='closed');});
+ rs=rs.filter(r=>{const s=gStage(r);return filter==='mine'||(filter==='assigned'&&r.caseFlow?.owner===demo.role&&s==='resolve')||(filter==='review'&&['review','reviewed'].includes(s))||(filter==='progress'&&(gAdmin()?s==='resolve':['review','reviewed','resolve','close'].includes(s)))||(filter==='ready'&&s==='close')||(filter==='closed'&&s==='closed');});
  return `${gHead(title,`${rs.length} fictional concern${rs.length===1?'':'s'}`,gBack('concerns','Chemical Concerns'))}<div class="g-launches">${rs.map(r=>`<button class="g-case-row" data-action="g-open" data-id="${txt(r.id)}" type="button"><strong>${txt(gName(r))}</strong><span>${txt(r.id)} · ${txt(r.area)}</span><span class="g-case-status">${txt(gLabel(gStage(r)))}</span>${r.caseFlow?.owner?`<small>Responsible: ${txt(concernOwner(demo,r))}</small>`:''}<span class="g-launch-arrow">${icon('arrow',19)}</span></button>`).join('')||'<p class="empty">No matching concerns.</p>'}</div>`;
 }
 
