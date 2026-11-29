@@ -45,7 +45,7 @@ test('navigation resets scroll to the top without jumping on in-page updates', a
     assert.deepEqual(scrollCalls, [], 'expanding an in-page history panel leaves scroll intact');
 
     click('start-report', { id: 'chem-001' });
-    assert.match(appRoot.innerHTML, /Report chemical use/);
+    assert.match(appRoot.innerHTML, /Report a Concern/);
     assert.deepEqual(scrollCalls, [[0, 0], [0, 0]], 'report form opens at top');
 
     scrollCalls.length = 0;
