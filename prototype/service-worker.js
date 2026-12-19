@@ -1,13 +1,13 @@
 /* SkyFire SDS v0.1 demo: app-shell caching only.
    This is NOT production SDS storage or genuine offline worker-report delivery. */
 const CACHE_PREFIX = 'skyfire-sds-ux-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v0.1-guided-1`;
+const CACHE_NAME = `${CACHE_PREFIX}v0.1-worker-review-2`;
 const SHELL_URLS = [
   './',
   './index.html',
-  './styles.css?v=skyfire-guided-v1',
-  './app.mjs?v=skyfire-guided-v1',
-  './model.mjs?v=skyfire-guided-v1',
+  './styles.css?v=skyfire-worker-review-v2',
+  './app.mjs?v=skyfire-worker-review-v2',
+  './model.mjs?v=skyfire-worker-review-v2',
   './manifest.webmanifest',
   './icons/skyfire-logo-192.jpg',
   './icons/skyfire-home-icon-v2.jpg',
@@ -20,7 +20,7 @@ const SHELL_URLS = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(SHELL_URLS);
+    await cache.addAll(SHELL_URLS.map(url=>new Request(url,{cache:'reload'})));
     await self.skipWaiting();
   })());
 });
@@ -44,10 +44,11 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(request);
-        if (fresh.ok) (await caches.open(CACHE_NAME)).put('./index.html', fresh.clone());
+        if(!fresh.ok)throw new Error('Navigation HTTP '+fresh.status);
+        // Do not overwrite the installed release fallback with another release's HTML.
         return fresh;
       } catch (_) {
-        return (await caches.match('./index.html')) || Response.error();
+        return (await (await caches.open(CACHE_NAME)).match('./index.html')) || Response.error();
       }
     })());
     return;
