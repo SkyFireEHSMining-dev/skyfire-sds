@@ -1,6 +1,6 @@
 /**
  * SkyFire SDS v0.1 — FICTIONAL / NON-OPERATIONAL MODEL.
- * All values are volatile, in-browser simulation data. No real SDS, server,
+ * All values are in-browser simulation data. No real SDS, server,
  * user authentication, secure sync, or compliance service exists here.
  */
 
@@ -79,9 +79,40 @@ export function versionForDisplay(state, productId, siteId = 'cinder') {
   };
 }
 
-export function authorizationAt(product, siteId) {
-  return product?.assignments.find(a => a.siteId === siteId)?.authorization || 'not-assigned';
+export const UNKNOWN_AREA = 'Unknown area';
+export function knownArea(siteId, area) {
+  return Boolean(SITES.find(s => s.id === siteId)?.areas.includes(area));
 }
+export function authorizationAt(product, siteId, area, task) {
+  const assignments = (product?.assignments || []).filter(a => a.siteId === siteId);
+  if (area === undefined) { // summary only, never an approval decision
+    return assignments.length === 1 ? authorizationAt(product, siteId, assignments[0].area) :
+      assignments.length ? 'area-specific' : 'not-assigned';
+  }
+  if (!knownArea(siteId, area)) return 'unknown-area';
+  const atArea = assignments.filter(a => a.area === area);
+  if (!atArea.length) return 'not-assigned';
+  // No inference from another area, ambiguous assignments, conditions or task scope.
+  const matching = atArea.filter(a => !a.task || (task && a.task === task));
+  if (matching.length !== 1 || atArea.length !== 1) return 'unconfirmed';
+  const a = matching[0];
+  if (a.conditions || (a.expiresAt !== undefined && (!Number.isFinite(a.expiresAt) || a.expiresAt <= Date.now()))) return 'unconfirmed';
+  if(a.authorization==='approved'&&a.assessmentRevision&&a.assessmentRevision!==currentVersion(product)?.id)return 'review-required';
+  return a.authorization === 'approved' ? 'approved' : a.authorization==='not-approved'?'not-approved':'unconfirmed';
+}
+export function searchProducts(state, query, siteId) {
+  const normalize = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const q = normalize(query), terms = q.split(' ').filter(Boolean);
+  const atSite = p => p.assignments.some(a => a.siteId === siteId);
+  return state.products.filter(p => {
+    if (!terms.length) return atSite(p);
+    const fields = normalize([p.name,p.manufacturer,p.code,p.id,...(p.aliases||[])].join(' '));
+    return terms.every(t => fields.includes(t)) ||
+      [p.code,p.id].some(code => normalize(code).replace(/ /g,'') === q.replace(/ /g,''));
+  }).sort((a,b) => Number(atSite(b))-Number(atSite(a)) ||
+    Number(normalize(b.code)===q)-Number(normalize(a.code)===q) || a.name.localeCompare(b.name));
+}
+
 
 /** All role checks here are UX demonstrations, NOT security enforcement. */
 export function canPerform(state, action, siteId = 'cinder') {
@@ -102,6 +133,7 @@ function nextReportId(state) {
 export function submitDemoReport(state, input) {
   if (!findProduct(state, input.productId)) throw new Error('Choose a demo chemical.');
   if (!SITES.some(s => s.id === input.siteId)) throw new Error('Choose a site.');
+  if (!knownArea(input.siteId,input.area) && input.area !== UNKNOWN_AREA) throw new Error('Choose a valid work area or Unknown area.');
   const reporter = String(input.reporter || '').trim();
   if (!reporter) throw new Error('Enter who is reporting this observation.');
   const s = structuredClone(state);
@@ -175,6 +207,7 @@ export function resolveReport(state, reportId, outcome, closure = {}) {
   if (!report || report.status !== 'received') throw new Error('Select an eligible received report.');
   if (!canPerform(s, 'resolve', report.siteId)) throw new Error('Only an online demo Admin can resolve the report.');
   if (!report.triage) throw new Error('Record safety triage before disposition.');
+  if(report.caseFlow||CONCERN_TYPES.includes(report.type)||report.type==='Discrepancy / missing document')throw new Error('Use the guided concern workflow for this report.');
   const mode = String(closure.mode || '');
   if (!['verified','transferred'].includes(mode)) {
     throw new Error('Field verification or an accountable open follow-up is required before report closure.');
@@ -190,6 +223,7 @@ export function resolveReport(state, reportId, outcome, closure = {}) {
     }
     const evidence = String(closure.evidence || '').trim();
     if (evidence.length < 12) throw new Error('Document the completed field verification evidence before closing.');
+    if (outcome === 'confirmed' && report.triage.useState === 'in-use' && authorizationAt(findProduct(s,report.productId),report.siteId,report.area)!=='approved') throw new Error('Chemical-use authorization is unresolved for the verified area.');
     if (outcome === 'confirmed' && report.triage.useState !== 'in-use') {
       throw new Error('Confirmed in use requires a matching verified in-use triage status.');
     }
@@ -236,9 +270,22 @@ export function publishDemoRevision(state, productId, { classifiedAs, fixtureChe
   const index = product.versions.length + 1;
   const version = {id: `r${index}`, label: `Revision ${index}`, published: 'Demo session', classification: classifiedAs};
   product.versions.push(version);
+  // One illustrative device pack per site, one binder per work area.
+  const targets = new Map();
   for (const assignment of product.assignments) {
-    s.distribution.push({id:`d-${productId}-${version.id}-${assignment.siteId}-digital`,productId,versionId:version.id,siteId:assignment.siteId,type:'device',status:'pending'});
-    s.distribution.push({id:`d-${productId}-${version.id}-${assignment.siteId}-binder`,productId,versionId:version.id,siteId:assignment.siteId,type:'binder',status:'pending'});
+    const {siteId,area} = assignment;
+    if (!knownArea(siteId,area)) continue;
+    const device = `${siteId}:device`, binder = `${siteId}:binder:${area}`;
+    targets.set(device,{siteId,type:'device',targetId:device});
+    targets.set(binder,{siteId,area,type:'binder',targetId:binder});
+  }
+  for (const target of targets.values()) {
+    for (const task of s.distribution) {
+      if (task.productId===productId && task.targetId===target.targetId && task.status==='pending') {
+        task.status='superseded'; task.supersededBy=version.id;
+      }
+    }
+    s.distribution.push({id:`d-${productId}-${version.id}-${target.targetId}`,productId,versionId:version.id,...target,status:'pending'});
   }
   s.eventLog.unshift(`${product.name} ${version.label} published in simulation (${classifiedAs}); offline copies/binders remain pending.`);
   return {state:s, version};
@@ -249,11 +296,19 @@ export function synchronizeDemoDevice(state, productId, siteId = 'cinder') {
   const product = findProduct(s, productId);
   if (!product) throw new Error('Unknown product.');
   if (s.connection !== 'online') throw new Error('Demo device cannot synchronize while offline.');
+  if (!SITES.some(site=>site.id===siteId)) throw new Error('Unknown site.');
+  if (!currentVersion(product))throw new Error('No fictional revision has been published.');
   if (!s.cache[siteId]) s.cache[siteId] = {};
   s.cache[siteId][productId] = currentVersion(product).id;
   s.lastSync[siteId] = 'Just now (simulated)';
   for (const d of s.distribution) {
-    if (d.productId === productId && d.siteId === siteId && d.type === 'device') d.status = 'confirmed';
+    if (d.productId === productId && d.siteId === siteId && d.type === 'device' && d.status==='pending') {
+      if (d.versionId===s.cache[siteId][productId]) {
+        d.status='confirmed'; d.confirmedVersionId=d.versionId; d.confirmedAt=new Date().toISOString();
+      } else {
+        d.status='superseded'; d.supersededBy=s.cache[siteId][productId];
+      }
+    }
   }
   return s;
 }
@@ -263,7 +318,9 @@ export function confirmDemoBinder(state, distributionId) {
   if(!canPerform(s,'binder')) throw new Error('Online demo Admin permission required.');
   const task=s.distribution.find(t=>t.id===distributionId && t.type==='binder');
   if(!task) throw new Error('Binder task not found.');
-  task.status='confirmed';
+  if(task.status!=='pending'||task.versionId!==currentVersion(findProduct(s,task.productId))?.id)
+    throw new Error('Only the pending current binder revision can be confirmed.');
+  task.status='confirmed'; task.confirmedVersionId=task.versionId; task.confirmedAt=new Date().toISOString();
   return s;
 }
 
@@ -318,6 +375,8 @@ export function casePermissions(state,action,siteId,area,actor=state.role,now=Da
   if(!DEMO_PEOPLE.some(p=>p.id===actor)||!CASE_ACTIONS.includes(action))return false;
   if(action!=='view'&&state.connection!=='online')return false;
   if(actor==='admin')return true;
+  // Unknown locations require centralized review; a site-wide grant is not an area verification.
+  if(!knownArea(siteId,area))return false;
   if(actor==='supervisor'&&siteId==='cinder'&&area==='Maintenance Shop'&&['view','investigate'].includes(action))return true;
   return (state.coverage||[]).some(g=>g.person===actor&&g.siteId===siteId&&(!g.area||g.area===area)&&!g.revokedAt&&g.expiresAt>now&&g.permissions.includes(action));
 }
@@ -353,6 +412,11 @@ export function revokeCaseCoverage(state,id) {
 export function submitConcern(state,input) {
   if(!CONCERN_TYPES.includes(input.category))throw new Error('Choose a concern category.');
   if(!SITES.some(s=>s.id===input.siteId))throw new Error('Choose a fictional mine site.');
+  const area = trim(input.area,100) || UNKNOWN_AREA;
+  if (!knownArea(input.siteId,area) && area!==UNKNOWN_AREA) throw new Error('Choose a listed work area or Unknown area.');
+  const reportedUse=input.reportedUse||'unknown';
+  if(!TRIAGE.includes(reportedUse))throw new Error('Choose a valid reported use state.');
+  if(!['none','attached','unavailable'].includes(input.media||'none'))throw new Error('Select a valid evidence option.');
   const reporter=requireText(input.reporter,'Enter who is reporting.',1);
   const product=findProduct(state,input.productId);
   if(input.productId&&!product)throw new Error('Choose a valid product or unidentified chemical.');
@@ -360,8 +424,8 @@ export function submitConcern(state,input) {
   const s=structuredClone(state);
   const r={id:nextReportId(s),clientId:'demo-client-'+s.nextReport,productId:product?.id||null,
     productName:product?.name||trim(input.productName,100)||'Unidentified chemical',siteId:input.siteId,
-    area:trim(input.area,100)||'Unknown area',type:input.category,reporter,identity:'self-reported',
-    account:s.sessionAccount,submittedBy:s.role,notes:trim(input.notes,600),reportedUse:input.reportedUse||'unknown',
+    area,type:input.category,reporter,identity:'self-reported',
+    account:s.sessionAccount,submittedBy:s.role,notes:trim(input.notes,600),reportedUse,
     media:input.media||'none',created:stamp(),status:s.connection==='online'?'received':'local',
     triage:null,disposition:null,receivedAt:s.connection==='online'?'Demo receipt (simulated)':null,
     audit:[s.connection==='online'?'Simulated receipt into the demo queue.':'Saved locally — not yet received.']};
@@ -374,7 +438,8 @@ export function reviewConcern(state,id,input) {
   if(!TRIAGE.includes(input.useState)||!['yes','no','uncertain'].includes(input.risk))throw new Error('Select the chemical use and immediate safety assessment.');
   const note=requireText(input.note,'Document what needs to be checked or addressed.');
   const response=input.risk==='no'?trim(input.response):requireText(input.response,'Document immediate communication or requested protective action.');
-  r.triage={useState:input.useState,risk:input.risk,note,response,by:s.role,at:stamp()};
+  if(input.risk!=='no' && input.directContact!==true) throw new Error('Confirm direct fictional communication or requested protective action; the app does not alert anyone.');
+  r.triage={useState:input.useState,risk:input.risk,note,response,directContact:input.risk!=='no'&&input.directContact===true,by:s.role,at:stamp()};
   const f=flow(r);f.stage='reviewed';f.history.push({event:'Initial safety review',by:s.role,at:stamp(),triage:structuredClone(r.triage)});
   r.audit.push('Initial safety review recorded; no use authorization changed.');return s;
 }
@@ -405,8 +470,16 @@ export function submitConcernFindings(state,id,input) {
   if(!['yes','no'].includes(input.outstanding))throw new Error('Indicate whether required follow-up remains.');
   const isUse=r.type==='Observed chemical use'||r.type==='Chemical Use or Location'||r.type==='New or Unlisted Chemical';
   if(isUse&&input.useState==='not-applicable')throw new Error('A chemical-use or unidentified-product concern requires a relevant field observation.');
+  const verifiedArea=trim(input.verifiedArea)||r.area;
+  if(!knownArea(r.siteId,verifiedArea)&&verifiedArea!==UNKNOWN_AREA)throw new Error('Choose a valid verified work area.');
+  // Changing the investigated area is a new scope; an assigned investigator cannot silently extend coverage.
+  if(verifiedArea!==r.area && !casePermissions(s,'investigate',r.siteId,verifiedArea))throw new Error('Investigation permission is required for the verified area. Ask the administrator to review.');
+  const verifiedProductId=input.verifiedProductId===undefined ? r.productId||null : trim(input.verifiedProductId)||null;
+  if(verifiedProductId&&!findProduct(s,verifiedProductId))throw new Error('Choose a known fictional product record.');
+  const documentResolution=trim(input.documentResolution), revisionId=trim(input.revisionId);
   const unresolved=input.outstanding==='yes'||input.useState==='unknown';
-  f.findings={findings,actions,evidence,useState:input.useState,outstanding:unresolved,by:s.role,at:stamp()};
+  f.findings={findings,actions,evidence,useState:input.useState,verifiedArea,verifiedProductId,documentResolution,revisionId,
+    outstanding:unresolved,by:s.role,at:stamp()};
   f.history.push({event:'Findings recorded',...structuredClone(f.findings)});
   const a=s.safetyActions.find(x=>x.id===f.actionId);
   if(a){a.status=unresolved?'open':'ready';a.audit.push('Findings submitted; '+(unresolved?'work remains open':'awaits authorized verification'));}
@@ -420,15 +493,36 @@ export function returnConcern(state,id,reason) {
   const a=s.safetyActions.find(x=>x.id===f.actionId);if(a){a.status='open';a.audit.push('Returned: '+why);}
   r.audit.push('Returned for follow-up: '+why);return s;
 }
+export function concernClosureBlockers(state,r) {
+  const f=r.caseFlow||{}, x=f.findings;
+  if(!r.triage||!x||x.outstanding||x.useState==='unknown'||!x.evidence)return ['Required verification is incomplete.'];
+  const blockers=[], area=x.verifiedArea||r.area, product=findProduct(state,Object.hasOwn(x,'verifiedProductId')?x.verifiedProductId:r.productId);
+  const isDocument=['Missing or Incorrect SDS','Discrepancy / missing document'].includes(r.type);
+  const isNew=r.type==='New or Unlisted Chemical';
+  if(r.triage.risk && r.triage.risk!=='no' && !r.triage.directContact)blockers.push('Immediate safety communication has not been documented.');
+  if((r.type==='Observed chemical use'||r.type==='Chemical Use or Location'||isNew||x.useState==='in-use')&&!knownArea(r.siteId,area))
+    blockers.push('Verify the actual work area before closure.');
+  if(!casePermissions(state,'close',r.siteId,area))blockers.push('Closure permission is required for the verified area.');
+  if(isNew && x.useState!=='not-found' && !product)blockers.push('Identify and link the actual chemical record before closing this concern.');
+  if(x.useState==='in-use'&&authorizationAt(product,r.siteId,area)!=='approved')
+    blockers.push('Chemical-use authorization is unresolved for the verified area. Return for required follow-up; closure does not approve use.');
+  if(isDocument){
+    const corrected=x.documentResolution==='current-fixture'&&product&&x.revisionId===currentVersion(product)?.id;
+    const notPresent=x.documentResolution==='not-present'&&x.useState==='not-found'&&knownArea(r.siteId,area)&&!product?.assignments.some(a=>a.siteId===r.siteId);
+    if(!corrected&&!notPresent)blockers.push('A document concern requires the current matching fictional revision or verified absence of an unlisted product at the work area. Return for follow-up.');
+  }
+  if(state.safetyActions.some(a=>a.reportId===r.id&&a.status!=='closed'&&(a.id!==f.actionId||a.status!=='ready')))
+    blockers.push('Required safety follow-up remains open.');
+  return blockers;
+}
 export function closeConcern(state,id,{checks,notes=''}) {
   const s=structuredClone(state),r=caseRecord(s,id),f=flow(r);
   if(f.stage!=='close'||!casePermissions(s,'close',r.siteId,r.area))throw new Error('Online scoped closure permission and submitted findings are required.');
   if(!Array.isArray(checks)||checks.length!==3||!checks.every(x=>x===true))throw new Error('Confirm each verification item.');
   if(!r.triage||!f.findings||f.findings.outstanding||f.findings.useState==='unknown'||!f.findings.evidence)throw new Error('Required verification is incomplete.');
-  // Confirmed use with unresolved authorization must not be silently closed.
-  if(f.findings.useState==='in-use'&&authorizationAt(findProduct(s,r.productId),r.siteId)!=='approved')throw new Error('Chemical-use authorization is unresolved. Return for required follow-up; closure does not approve use.');
+  const blockers=concernClosureBlockers(s,r);
+  if(blockers.length)throw new Error(blockers.join(' '));
   const actions=s.safetyActions.filter(a=>a.reportId===id&&a.status!=='closed');
-  if(actions.some(a=>a.id!==f.actionId||a.status!=='ready'))throw new Error('Required safety follow-up remains open.');
   for(const a of actions){a.status='closed';a.closedBy=s.role;a.closedAt=stamp();a.audit.push('Verified and closed by '+personName(s.role));}
   f.closure={by:s.role,at:stamp(),notes:trim(notes),findings:structuredClone(f.findings)};
   f.history.push({event:'Concern closed',...structuredClone(f.closure)});
@@ -441,4 +535,48 @@ export function reopenConcern(state,id,reason) {
   f.history.push({event:'Reopened',reason:why,by:s.role,at:stamp()});f.stage='review';f.owner=null;f.actionId=null;
   f.description=null;f.findings=null;f.returnReason=null;f.closure=null;r.triage=null;r.status='received';r.disposition=null;
   r.audit.push('Reopened: '+why);return s;
+}
+
+// Browser-local catalog operations: fictional data only, no security boundary.
+// A catalog identity, presence observation, and authorization decision are separate records.
+export function registerDemoProduct(state,{name,manufacturer,code}) {
+  if(state.role!=='admin'||state.connection!=='online')throw new Error('Online demo Administrator required.');
+  const identity={name:requireText(name,'Enter a fictional product name.'),manufacturer:requireText(manufacturer,'Enter a fictional manufacturer.'),code:requireText(code,'Enter a fictional label code.',1)};
+  const norm=v=>v.trim().toLowerCase();
+  if(state.products.some(p=>norm(p.manufacturer)===norm(identity.manufacturer)&&norm(p.code)===norm(identity.code)))throw new Error('A product with this manufacturer and code already exists. Verify the exact identity before adding another record.');
+  const s=structuredClone(state);
+  let i=s.products.length+1;while(s.products.some(p=>p.id==='chem-'+String(i).padStart(3,'0')))i++;
+  const product={id:'chem-'+String(i).padStart(3,'0'),...identity,versions:[],assignments:[]};
+  s.products.push(product);
+  s.eventLog.unshift('Fictional catalog identity '+product.id+' registered; no location, document or authorization implied.');
+  return {state:s,product};
+}
+
+export function recordDemoArea(state,productId,{siteId,area,presence,authorization,note,assessmentConfirmed=false}) {
+  if(state.role!=='admin'||state.connection!=='online')throw new Error('Online demo Administrator required.');
+  if(!knownArea(siteId,area))throw new Error('Choose a known site and work area.');
+  if(!['unknown','present','not-found'].includes(presence))throw new Error('Select the physical presence observation.');
+  if(!['unconfirmed','approved','not-approved'].includes(authorization))throw new Error('Select the separate use authorization decision.');
+  const evidence=requireText(note,'Record fictional evidence or a reason for this change.',5);
+  const s=structuredClone(state),p=findProduct(s,productId);
+  if(!p)throw new Error('Select a fictional catalog product.');
+  if(authorization==='approved'&&(!currentVersion(p)||assessmentConfirmed!==true))throw new Error('An explicit fictional task/area assessment and matching mock document are required before area approval. A catalog entry alone does not approve use.');
+  const old=p.assignments.find(a=>a.siteId===siteId&&a.area===area);
+  const entry={siteId,area,presence,authorization,note:evidence,updatedAt:stamp(),by:s.role};
+  if(authorization==='approved')entry.assessmentRevision=currentVersion(p).id;
+  p.assignmentHistory??=[];
+  p.assignmentHistory.push({before:old?structuredClone(old):null,after:structuredClone(entry)});
+  if(old)p.assignments[p.assignments.indexOf(old)]=entry;else p.assignments.push(entry);
+  // A new registered area also needs the currently published mock revision.
+  // One device target per site and one physical binder target per area.
+  const v=currentVersion(p);
+  if(!old&&v){
+    for(const target of [{siteId,type:'device',targetId:`${siteId}:device`},{siteId,area,type:'binder',targetId:`${siteId}:binder:${area}`}]){
+      if(!s.distribution.some(d=>d.productId===p.id&&d.versionId===v.id&&d.targetId===target.targetId)){
+        s.distribution.push({id:`d-${p.id}-${v.id}-${target.targetId}`,productId:p.id,versionId:v.id,...target,status:'pending'});
+      }
+    }
+  }
+  s.eventLog.unshift(p.name+' · '+siteId+' / '+area+' presence recorded separately from use authorization (demo).');
+  return s;
 }

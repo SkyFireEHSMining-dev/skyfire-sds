@@ -72,10 +72,10 @@ test('routine toasts expire; newer messages and manual close work; errors remain
 
     // Missing reporter input triggers a demo form error.
     click('submit-report');
-    assert.match(root.innerHTML, /role="alert"/, 'error has urgent announcement semantics');
+    assert.match(root.innerHTML, /class="toast" role="alert"/, 'error has urgent announcement semantics');
     assert.equal(timers.size, 0, 'errors remain visible without a timer');
     click('dismiss-toast');
-    assert.doesNotMatch(root.innerHTML, /role="alert"/, 'error can be dismissed with X');
+    assert.doesNotMatch(root.innerHTML, /class="toast" role="alert"/, 'error can be dismissed with X');
   } finally {
     globalThis.document = previousDocument;
     globalThis.window = previousWindow;

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - prototype/v0.1-ux-redesign
+      - prototype/v0.1-worker-first-review
   workflow_dispatch:
 permissions:
   contents: read

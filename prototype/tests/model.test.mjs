@@ -59,8 +59,12 @@ test('admin closure requires triage AND documented field verification while onli
  s=recordTriage(s,'R-001','in-use','Field follow-up required.');
  assert.throws(()=>resolveReport(s,'R-001','confirmed'),/verification or an accountable open follow-up/i);
  assert.throws(()=>resolveReport(s,'R-001','confirmed',{mode:'verified',evidence:'short'}),/verification evidence/i);
- s=resolveReport(s,'R-001','confirmed',{
+ assert.throws(()=>resolveReport(s,'R-001','confirmed',{
    mode:'verified',evidence:'Fictional inspector checked the cleaner label and verified reported shop use.'
+ }),/authorization is unresolved/);
+ s=recordTriage(s,'R-001','stored','Verified present but not being used.');
+ s=resolveReport(s,'R-001','misidentified',{
+   mode:'verified',evidence:'Fictional inspector checked the actual label and confirmed the reported product was misidentified.'
  });
  assert.equal(s.reports[0].status,'resolved');
  assert.equal(s.reports[0].closure.mode,'verified');
