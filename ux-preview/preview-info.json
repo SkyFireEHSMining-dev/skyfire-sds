@@ -1,9 +1,9 @@
 {
   "demo_only": true,
-  "code_source": "prototype/v0.1-ux-redesign",
-  "source_commit": "a147ad5311fd0fd57aebd84938ff17aaa00831f2",
+  "code_source": "prototype/v0.1-worker-first-review",
+  "source_commit": "33c363792a4cf5c2bf93dde86bebd43627036e0a",
   "branch": "preview/v0.1-home-screen",
-  "release": "skyfire-guided-v1",
-  "tests": "30/30 automated tests passed (GitHub Actions run 46240015156)",
-  "notes": "Fictional connected workflow. Not an operational SDS system. Real reporting, authentication, offline sync and manufacturer SDS access are not implemented."
+  "release": "skyfire-worker-review-v2",
+  "tests": "41/41 local automated checks passed; GitHub Actions run 50522811059 succeeded",
+  "notes": "Worker-first audit review, fictional catalog only. Browser-local simulated records; no real SDS, backend, authentication, receipt or emergency control. Root demo unchanged."
 }
