@@ -1,0 +1,12 @@
+{
+  "demo_only": true,
+  "release": "skyfire-worker-review-v2",
+  "source_commit": "33c363792a4cf5c2bf93dde86bebd43627036e0a",
+  "source_branch": "prototype/v0.1-worker-first-review",
+  "preview_deployment": "a60769bb71eae086ba5abad1a48e82250892597c",
+  "promoted_on": "2026-12-21",
+  "owner_authorization": "Public demo promotion authorized before full owner QA; not an operational SDS release.",
+  "tests": "41/41 automated checks passed (GitHub Actions 50522811059); owner iPhone QA Test 01 passed; remaining QA open.",
+  "rollback": "rollback/v0.1-before-worker-first-root",
+  "notes": "Fictional data and mock documents only. Local demo records are path-scoped and not synchronized across root and UX preview."
+}

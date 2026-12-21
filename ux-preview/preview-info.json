@@ -5,5 +5,5 @@
   "branch": "preview/v0.1-home-screen",
   "release": "skyfire-worker-review-v2",
   "tests": "41/41 local automated checks passed; GitHub Actions run 50522811059 succeeded",
-  "notes": "Worker-first audit review, fictional catalog only. Browser-local simulated records; no real SDS, backend, authentication, receipt or emergency control. Root demo unchanged."
+  "notes": "Fictional worker-first review. Root demo promoted December 21, 2026 at owner direction; independent QA remains open. No real SDS, authentication, backend, delivery or emergency control."
 }
